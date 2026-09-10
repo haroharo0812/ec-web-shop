@@ -1,0 +1,91 @@
+@{
+    var siteName = ViewData.SiteName();
+    var controller = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLowerInvariant();
+    string Active(string name) => controller == name ? "active" : "";
+    var adminName = User.Identity?.Name;
+    var adminRole = User.GetAdminRole();
+    var isAdministrator = adminRole == AdminRole.Administrator.ToString();
+}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is null ? "管理画面" : ViewData["Title"]) | @siteName 管理</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" href="~/favicon.ico" />
+</head>
+<body class="admin-body">
+<header class="admin-header">
+    <div class="inner">
+        <a class="logo" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+            @siteName 管理画面
+            <span>BACK OFFICE</span>
+        </a>
+        <div class="spacer"></div>
+        <span class="small" style="color:#8fa5b6;">
+            @adminName（@(isAdministrator ? "管理者" : "運用担当")）
+        </span>
+        <a asp-area="" asp-controller="Home" asp-action="Index" target="_blank" rel="noopener">ショップを表示 ↗</a>
+        <form asp-area="Admin" asp-controller="Auth" asp-action="Logout" method="post" class="inline-form">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm" style="background:#2b3a47;color:#c3d1dc;">ログアウト</button>
+        </form>
+    </div>
+</header>
+
+<div class="admin-shell">
+    <nav class="admin-side">
+        <div class="group">受注管理</div>
+        <ul>
+            <li><a class="@Active("dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">ダッシュボード</a></li>
+            <li><a class="@Active("orders")" asp-area="Admin" asp-controller="Orders" asp-action="Index">受注一覧</a></li>
+            <li><a class="@Active("payments")" asp-area="Admin" asp-controller="Payments" asp-action="Index">決済一覧</a></li>
+            <li><a asp-area="Admin" asp-controller="Payments" asp-action="Webhooks">決済通知ログ</a></li>
+        </ul>
+
+        <div class="group">商品管理</div>
+        <ul>
+            <li><a class="@Active("products")" asp-area="Admin" asp-controller="Products" asp-action="Index">商品一覧</a></li>
+            <li><a class="@Active("categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index">カテゴリ</a></li>
+            <li><a class="@Active("reviews")" asp-area="Admin" asp-controller="Reviews" asp-action="Index">レビュー</a></li>
+        </ul>
+
+        <div class="group">顧客・販促</div>
+        <ul>
+            <li><a class="@Active("customers")" asp-area="Admin" asp-controller="Customers" asp-action="Index">会員一覧</a></li>
+            <li><a class="@Active("coupons")" asp-area="Admin" asp-controller="Coupons" asp-action="Index">クーポン</a></li>
+            <li><a class="@Active("inquiries")" asp-area="Admin" asp-controller="Inquiries" asp-action="Index">お問い合わせ</a></li>
+        </ul>
+
+        <div class="group">分析・設定</div>
+        <ul>
+            <li><a class="@Active("reports")" asp-area="Admin" asp-controller="Reports" asp-action="Index">売上レポート</a></li>
+            @if (isAdministrator)
+            {
+                <li><a class="@Active("settings")" asp-area="Admin" asp-controller="Settings" asp-action="Index">サイト設定</a></li>
+            }
+        </ul>
+    </nav>
+
+    <main class="admin-main">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="alert alert-ok">@ok</div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-error">@err</div>
+        }
+        @if (TempData["Info"] is string info)
+        {
+            <div class="alert alert-info">@info</div>
+        }
+        @RenderBody()
+    </main>
+</div>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

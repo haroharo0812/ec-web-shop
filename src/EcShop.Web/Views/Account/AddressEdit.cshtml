@@ -1,0 +1,92 @@
+@model EcShop.Core.Entities.CustomerAddress
+
+<div class="container">
+    <div class="page-head">
+        <h1>@(Model.Id == 0 ? "お届け先の追加" : "お届け先の編集")</h1>
+    </div>
+
+    <div class="mypage-layout">
+        <aside><partial name="_MyPageNav" /></aside>
+
+        <div>
+            <div class="card">
+                <div class="card-body">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-error">
+                            <ul style="margin:0;">
+                                @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                                {
+                                    <li>@e.ErrorMessage</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    <form asp-action="AddressEdit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@Model.Id" />
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <label for="Label">表示名<span class="req">*</span></label>
+                                <input type="text" id="Label" name="Label" value="@Model.Label" maxlength="30" required placeholder="自宅 / 勤務先 など" />
+                            </div>
+                            <div class="form-row">
+                                <label for="RecipientName">お届け先氏名<span class="req">*</span></label>
+                                <input type="text" id="RecipientName" name="RecipientName" value="@Model.RecipientName" maxlength="60" required />
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <label for="Phone">電話番号</label>
+                                <input type="tel" id="Phone" name="Phone" value="@Model.Phone" maxlength="20" />
+                            </div>
+                            <div class="form-row">
+                                <label for="PostalCode">郵便番号（ハイフンなし）<span class="req">*</span></label>
+                                <input type="text" id="PostalCode" name="PostalCode" value="@Model.PostalCode" maxlength="8" data-postal required />
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <label for="Prefecture">都道府県<span class="req">*</span></label>
+                                <select id="Prefecture" name="Prefecture" required>
+                                    <option value="">選択してください</option>
+                                    @foreach (var pref in Prefectures.All)
+                                    {
+                                        <option value="@pref" selected="@(Model.Prefecture == pref)">@pref</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="form-row">
+                                <label for="City">市区町村<span class="req">*</span></label>
+                                <input type="text" id="City" name="City" value="@Model.City" maxlength="60" required />
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <label for="Address1">番地<span class="req">*</span></label>
+                            <input type="text" id="Address1" name="Address1" value="@Model.Address1" maxlength="100" required />
+                        </div>
+                        <div class="form-row">
+                            <label for="Address2">建物名・部屋番号</label>
+                            <input type="text" id="Address2" name="Address2" value="@Model.Address2" maxlength="100" />
+                        </div>
+
+                        <label class="check">
+                            <input type="checkbox" name="IsDefault" value="true" @(Model.IsDefault ? "checked" : "") />
+                            <span>既定のお届け先にする</span>
+                        </label>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">保存する</button>
+                            <a class="btn btn-outline" asp-action="Addresses">キャンセル</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

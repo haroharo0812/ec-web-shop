@@ -1,0 +1,43 @@
+@model List<EcShop.Core.Entities.Favorite>
+@{
+    var returnUrl = Url.Action("Favorites", "Account");
+}
+
+<div class="container">
+    <div class="page-head">
+        <h1>お気に入り</h1>
+        <p class="lead small">@Model.Count 件</p>
+    </div>
+
+    <div class="mypage-layout">
+        <aside><partial name="_MyPageNav" /></aside>
+
+        <div>
+            @if (Model.Count == 0)
+            {
+                <div class="card empty-state">
+                    <span class="ico">♡</span>
+                    <p>お気に入りに登録された商品はありません。</p>
+                    <a class="btn btn-primary" asp-controller="Products" asp-action="Index">商品を探す</a>
+                </div>
+            }
+            else
+            {
+                <div class="grid grid-3">
+                    @foreach (var f in Model)
+                    {
+                        <div>
+                            <partial name="_ProductCard" model="ProductCardViewModel.From(f.Product!, returnUrl)" />
+                            <form asp-action="ToggleFavorite" method="post" class="mt-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@f.ProductId" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button type="submit" class="btn btn-ghost btn-sm btn-block">お気に入りから削除</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

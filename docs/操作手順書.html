@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EC Web Shop 操作手順書</title>
+<style>
+:root{
+  --brand:#1f5f8b; --brand-dark:#164863; --brand-light:#e8f1f7; --accent:#d97706; --accent-light:#fdf3e3;
+  --ink:#1f2933; --ink-muted:#5b6b7b; --ink-faint:#8996a4;
+  --line:#dfe5ec; --line-strong:#c6d0da; --bg:#f5f7fa; --surface:#fff;
+  --ok:#1c7c54; --ok-bg:#e6f4ee; --warn:#b45309; --warn-bg:#fdf3e3;
+  --danger:#b42318; --danger-bg:#fdecea;
+  --font:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;
+  --mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:14px;line-height:1.9;color:var(--ink);background:var(--bg)}
+a{color:var(--brand)}
+.wrap{display:grid;grid-template-columns:262px minmax(0,1fr);max-width:1400px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;background:#164863;padding:22px 0 40px}
+nav.toc .title{color:#fff;font-weight:800;font-size:15px;padding:0 20px 4px}
+nav.toc .sub{color:#8fb0c6;font-size:11px;padding:0 20px 16px;letter-spacing:.08em}
+nav.toc a{display:block;padding:5px 20px;color:#c3d9e6;text-decoration:none;font-size:12.5px}
+nav.toc a:hover{background:rgba(255,255,255,.09);color:#fff}
+nav.toc a.lv2{padding-left:34px;font-size:12px;color:#9dbdd0}
+nav.toc .grp{padding:14px 20px 4px;color:#6b93ad;font-size:10.5px;font-weight:700;letter-spacing:.14em}
+main{padding:34px 44px 90px;background:var(--surface);min-width:0}
+header.doc{border-bottom:3px solid var(--accent);padding-bottom:20px;margin-bottom:34px}
+header.doc h1{font-size:27px;margin:0 0 6px;color:var(--brand-dark)}
+header.doc .lead{color:var(--ink-muted);margin:0}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:20px}
+.meta div{background:var(--accent-light);border-radius:6px;padding:8px 12px;font-size:12px}
+.meta b{display:block;color:var(--warn);font-size:11px;letter-spacing:.04em}
+h2{font-size:20px;margin:52px 0 14px;padding:8px 0 8px 14px;border-left:6px solid var(--accent);background:linear-gradient(90deg,var(--accent-light),transparent);color:var(--brand-dark)}
+h3{font-size:16px;margin:32px 0 10px;color:var(--brand-dark);border-bottom:1px solid var(--line);padding-bottom:5px}
+h4{font-size:14px;margin:22px 0 6px;color:var(--ink)}
+p{margin:0 0 1em}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:12px 0 20px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+thead th{background:#f3f6f9;color:var(--ink-muted);font-size:11.5px;white-space:nowrap}
+tbody tr:nth-child(even){background:#fafcfe}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.c,th.c{text-align:center}
+code{font-family:var(--mono);background:#f0f3f6;padding:1px 5px;border-radius:3px;font-size:12px;overflow-wrap:anywhere;word-break:break-word}
+td,th{overflow-wrap:anywhere}
+pre{font-family:var(--mono);background:#16222c;color:#dbe6ee;padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:12px;line-height:1.7}
+pre code{background:none;color:inherit;padding:0}
+ul,ol{margin:0 0 1em;padding-left:1.6em}
+li{margin-bottom:.35em}
+.steps{counter-reset:st;list-style:none;padding:0;margin:14px 0 22px}
+.steps>li{counter-increment:st;position:relative;padding:10px 14px 10px 48px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fff}
+.steps>li::before{content:counter(st);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;
+  background:var(--brand);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.steps>li b{color:var(--brand-dark)}
+.steps ul{margin:.4em 0 0}
+.note{border-left:4px solid var(--brand);background:var(--brand-light);padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0}
+.warn{border-left:4px solid var(--warn);background:var(--warn-bg);padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0}
+.ok{border-left:4px solid var(--ok);background:var(--ok-bg);padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0}
+.ng{border-left:4px solid var(--danger);background:var(--danger-bg);padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0}
+.ui{display:inline-block;border:1px solid var(--line-strong);background:#f7f9fb;border-radius:4px;padding:0 7px;font-size:12.5px;
+  font-weight:600;color:var(--brand-dark);white-space:nowrap}
+.menu{display:inline-block;background:var(--brand-dark);color:#fff;border-radius:4px;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.path{font-family:var(--mono);font-size:12px;color:var(--ink-muted)}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.b-pending{background:#eef1f4;color:#4a5763}
+.b-paid{background:var(--brand-light);color:var(--brand-dark)}
+.b-prep{background:#fff4e0;color:#a15c07}
+.b-ship{background:#e8f0fd;color:#1f4fa8}
+.b-done{background:var(--ok-bg);color:var(--ok)}
+.b-cancel{background:#f1f3f5;color:#8996a4}
+.b-refund{background:var(--danger-bg);color:var(--danger)}
+.small{font-size:11.5px;color:var(--ink-muted)}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.tblwrap{overflow-x:auto}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px 18px;background:#fff;margin:14px 0}
+.card h4{margin-top:0}
+.fig{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin:16px 0;overflow-x:auto}
+.fig figcaption{font-size:11.5px;color:var(--ink-faint);margin-top:8px;text-align:center}
+footer.doc{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);color:var(--ink-faint);font-size:11.5px}
+@media print{
+  body{background:#fff;font-size:10.5pt}
+  .wrap{display:block;max-width:none}
+  nav.toc{display:none}
+  main{padding:0}
+  h2{page-break-after:avoid;break-after:avoid}
+  table,.card,.fig,pre,.steps>li{page-break-inside:avoid;break-inside:avoid}
+}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto}
+  main{padding:22px 18px 60px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="toc">
+  <div class="title">EC Web Shop 操作手順書</div>
+  <div class="sub">OPERATION MANUAL</div>
+  <a href="#s1">1. はじめに</a>
+  <div class="grp">準備</div>
+  <a href="#s2">2. 環境の準備と起動</a>
+  <a class="lv2" href="#s2-1">2.1 前提</a>
+  <a class="lv2" href="#s2-2">2.2 初回セットアップ</a>
+  <a class="lv2" href="#s2-3">2.3 起動と停止</a>
+  <a class="lv2" href="#s2-4">2.4 アクセス先とアカウント</a>
+  <a class="lv2" href="#s2-5">2.5 初期化・テスト</a>
+  <div class="grp">購入者側</div>
+  <a href="#s3">3. ショップの操作</a>
+  <a class="lv2" href="#s3-1">3.1 画面の見方</a>
+  <a class="lv2" href="#s3-2">3.2 商品を探す</a>
+  <a class="lv2" href="#s3-3">3.3 カートに入れる</a>
+  <a class="lv2" href="#s3-4">3.4 会員登録・ログイン</a>
+  <a class="lv2" href="#s3-5">3.5 注文する</a>
+  <a class="lv2" href="#s3-6">3.6 注文履歴・キャンセル</a>
+  <a class="lv2" href="#s3-7">3.7 マイページの各機能</a>
+  <a class="lv2" href="#s3-8">3.8 レビュー・問い合わせ</a>
+  <a class="lv2" href="#s3-9">3.9 お支払い方法ごとの流れ</a>
+  <div class="grp">管理者側</div>
+  <a href="#s4">4. 管理画面の操作</a>
+  <a class="lv2" href="#s4-1">4.1 ログインと画面構成</a>
+  <a class="lv2" href="#s4-2">4.2 ダッシュボード</a>
+  <a class="lv2" href="#s4-3">4.3 受注管理</a>
+  <a class="lv2" href="#s4-4">4.4 商品管理</a>
+  <a class="lv2" href="#s4-5">4.5 在庫管理</a>
+  <a class="lv2" href="#s4-6">4.6 カテゴリ管理</a>
+  <a class="lv2" href="#s4-7">4.7 会員管理</a>
+  <a class="lv2" href="#s4-8">4.8 クーポン管理</a>
+  <a class="lv2" href="#s4-9">4.9 レビュー管理</a>
+  <a class="lv2" href="#s4-10">4.10 お問い合わせ</a>
+  <a class="lv2" href="#s4-11">4.11 売上レポート</a>
+  <a class="lv2" href="#s4-12">4.12 サイト設定</a>
+  <a class="lv2" href="#s4-13">4.13 決済の管理</a>
+  <div class="grp">運用</div>
+  <a href="#s5">5. 業務シナリオ別の手順</a>
+  <a href="#s6">6. こんなときは</a>
+  <a href="#s7">7. 付録</a>
+</nav>
+
+<main>
+
+<header class="doc">
+  <h1>EC Web Shop 操作手順書</h1>
+  <p class="lead">製品販売 Web サイトシステム／購入者・管理者向けの操作と運用手順</p>
+  <div class="meta">
+    <div><b>文書種別</b>操作手順書</div>
+    <div><b>対象システム</b>EC Web Shop（Claude Store）</div>
+    <div><b>版</b>第 1.1 版</div>
+    <div><b>作成日</b>2026 年 9 月 9 日（第 1.1 版 9 月 10 日）</div>
+    <div><b>対象読者</b>動作検証の実施者・運用担当</div>
+  </div>
+</header>
+
+<!-- ============================================ -->
+<h2 id="s1">1. はじめに</h2>
+
+<h3>1.1 本書の構成</h3>
+<table>
+  <thead><tr><th style="width:24%">章</th><th>内容</th><th style="width:22%">主な読者</th></tr></thead>
+  <tbody>
+    <tr><td>2. 環境の準備と起動</td><td>初回セットアップ、起動・停止、初期化、テスト実行</td><td>検証実施者</td></tr>
+    <tr><td>3. ショップの操作</td><td>商品検索から注文確定、マイページまでの購入者操作</td><td>購入者・検証実施者</td></tr>
+    <tr><td>4. 管理画面の操作</td><td>受注処理・商品・在庫・会員・レポートなど、機能ごとの操作</td><td>運用担当・管理者</td></tr>
+    <tr><td>5. 業務シナリオ別の手順</td><td>「1 日の受注処理」など、実務の流れに沿った手順</td><td>運用担当</td></tr>
+    <tr><td>6. こんなときは</td><td>よくある症状と対処</td><td>全員</td></tr>
+    <tr><td>7. 付録</td><td>アカウント・URL・マスタ初期値・CSV 仕様の一覧</td><td>全員</td></tr>
+  </tbody>
+</table>
+
+<h3>1.2 表記について</h3>
+<table>
+  <thead><tr><th style="width:26%">表記</th><th>意味</th></tr></thead>
+  <tbody>
+    <tr><td><span class="ui">ボタン名</span></td><td>画面上のボタン・リンクの名称</td></tr>
+    <tr><td><span class="menu">メニュー名</span></td><td>管理画面の左サイドメニュー</td></tr>
+    <tr><td><code>コード</code></td><td>URL、ファイル名、入力値</td></tr>
+    <tr><td><span class="badge b-paid">ステータス</span></td><td>注文ステータス</td></tr>
+  </tbody>
+</table>
+
+<div class="warn">
+本システムはローカル環境での動作検証を目的としたサンプルです。
+実際の決済・出荷・メール送信は行われません。掲載されている商品・価格・レビュー・会員はすべて架空のデータです。
+</div>
+
+<!-- ============================================ -->
+<h2 id="s2">2. 環境の準備と起動</h2>
+
+<h3 id="s2-1">2.1 前提</h3>
+<table>
+  <thead><tr><th style="width:26%">項目</th><th>必要なもの</th></tr></thead>
+  <tbody>
+    <tr><td>OS</td><td>Windows 10 / 11</td></tr>
+    <tr><td>ランタイム</td><td>.NET 10 SDK（<code>dotnet --version</code> で 10.x が表示されること）</td></tr>
+    <tr><td>データベース</td><td>SQL Server Express LocalDB（<code>sqllocaldb versions</code> でバージョンが表示されること）</td></tr>
+    <tr><td>ブラウザ</td><td>Microsoft Edge / Google Chrome / Firefox の最新版</td></tr>
+    <tr><td>ネットワーク</td><td>初回のビルド時のみ必要（NuGet パッケージの取得）。起動後の動作には不要</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+本システムは、この案件専用に新規作成する SQL Server インスタンス <code>(localdb)\EcShop</code> だけを使用します。
+既にお使いの <code>.\SQLEXPRESS</code> や既定の <code>MSSQLLocalDB</code> には接続しません。
+</div>
+
+<h3 id="s2-2">2.2 初回セットアップ</h3>
+<ol class="steps">
+  <li><b>フォルダーを開く</b><br>
+    エクスプローラーで <code>C:\Users\&lt;ユーザー名&gt;\Desktop\Calude\ec-web-shop</code> を開きます。</li>
+  <li><b><code>setup-database.cmd</code> をダブルクリックする</b><br>
+    次の 3 つが自動で行われます。
+    <ul>
+      <li>専用インスタンス <code>EcShop</code> の作成（既にあれば省略）</li>
+      <li>インスタンスの起動</li>
+      <li>データベース <code>EcShopDb</code> の作成と <code>db\01_schema.sql</code> の適用</li>
+    </ul>
+  </li>
+  <li><b>「準備が完了しました」と表示されたら閉じる</b><br>
+    エラーが出た場合は <a href="#s6">6 章</a>を参照してください。</li>
+</ol>
+
+<div class="note">
+この手順は省略できます。<code>start.cmd</code> でアプリを起動すると、インスタンスもデータベースも自動で作成されます。
+先に SQL Server 側だけを準備しておきたい場合に <code>setup-database.cmd</code> を使ってください。
+</div>
+
+<h3 id="s2-3">2.3 起動と停止</h3>
+
+<h4>起動</h4>
+<ol class="steps">
+  <li><b><code>start.cmd</code> をダブルクリックする</b><br>
+    黒いウィンドウが開き、ビルドと起動が始まります。</li>
+  <li><b>ブラウザが自動で開くのを待つ</b><br>
+    初回はビルドと初期データの投入で <strong>1 分ほど</strong>かかります。
+    ブラウザに「このサイトにアクセスできません」と出た場合は、
+    黒いウィンドウに <code>Now listening on: http://localhost:5280</code> と表示されてから再読み込みしてください。</li>
+  <li><b>トップページが表示されれば起動完了</b><br>
+    商品・クーポン・ランキングが表示されます。</li>
+</ol>
+
+<h4>停止</h4>
+<ol class="steps">
+  <li><b>黒いウィンドウをクリックして選択する</b></li>
+  <li><b><code>Ctrl</code> ＋ <code>C</code> を押す</b><br>
+    アプリが停止します。ウィンドウは <code>Enter</code> または <span class="ui">×</span> で閉じられます。</li>
+</ol>
+
+<div class="warn">
+黒いウィンドウを閉じるとアプリも停止します。ブラウザだけを閉じてもアプリは動き続けます。
+</div>
+
+<h3 id="s2-4">2.4 アクセス先とアカウント</h3>
+<table>
+  <thead><tr><th style="width:26%">画面</th><th>URL</th></tr></thead>
+  <tbody>
+    <tr><td>ショップ（購入者）</td><td><code>http://localhost:5280/</code></td></tr>
+    <tr><td>管理画面</td><td><code>http://localhost:5280/admin</code></td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead><tr><th style="width:14%">区分</th><th style="width:26%">ID</th><th style="width:20%">パスワード</th><th>特徴</th></tr></thead>
+  <tbody>
+    <tr><td>会員</td><td><code>taro@example.com</code></td><td><code>Passw0rd!</code></td><td>ポイント 1,200・注文履歴あり。ポイント併用の検証に向く</td></tr>
+    <tr><td>会員</td><td><code>hanako@example.com</code></td><td><code>Passw0rd!</code></td><td>ポイント 350・注文履歴あり</td></tr>
+    <tr><td>会員</td><td><code>kenji@example.com</code></td><td><code>Passw0rd!</code></td><td>ポイントなし。ポイント無しの動作確認に向く</td></tr>
+    <tr><td>管理者</td><td><code>admin</code></td><td><code>Admin#12345</code></td><td>全機能（サイト設定・ポイント調整を含む）</td></tr>
+    <tr><td>運用担当</td><td><code>staff</code></td><td><code>Staff#12345</code></td><td>サイト設定とポイント調整は利用不可</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+ショップと管理画面はログイン状態を別々に管理しています。
+同じブラウザで「会員としてショップを見ながら、管理者として受注処理をする」といった検証ができます。
+</div>
+
+<h3 id="s2-5">2.5 データの初期化とテスト実行</h3>
+
+<h4>データを初期状態に戻す</h4>
+<ol class="steps">
+  <li><b>アプリを停止する</b>（黒いウィンドウで <code>Ctrl</code> ＋ <code>C</code>）</li>
+  <li><b><code>reset-database.cmd</code> をダブルクリックする</b></li>
+  <li><b>確認に <code>Y</code> と入力して <code>Enter</code></b><br>
+    データベースが削除されます。</li>
+  <li><b><code>start.cmd</code> で再起動する</b><br>
+    スキーマと初期データ（商品 47 件・受注 45 件など）が自動で作り直されます。</li>
+</ol>
+<div class="ng">
+初期化すると、登録した商品・注文・会員はすべて失われます。元に戻せません。
+</div>
+
+<h4>自動テストを実行する</h4>
+<ol class="steps">
+  <li><b><code>run-tests.cmd</code> をダブルクリックする</b></li>
+  <li><b>結果を確認する</b><br>
+    <code>成功! - 失敗: 0、合格: 75</code> と表示されれば正常です。<br>
+    テストは <code>EcShopDb_Test</code> という別のデータベースを毎回作り直して実行するため、
+    アプリのデータ（<code>EcShopDb</code>）には影響しません。</li>
+</ol>
+
+<!-- ============================================ -->
+<h2 id="s3">3. ショップの操作（購入者）</h2>
+
+<h3 id="s3-1">3.1 画面の見方</h3>
+
+<div class="fig">
+<svg viewBox="0 0 860 250" width="100%" height="250" role="img" aria-label="ショップ画面の構成">
+  <g font-family="sans-serif" font-size="11.5">
+    <rect x="10" y="10" width="840" height="54" fill="#fff" stroke="#c6d0da"/>
+    <rect x="24" y="24" width="120" height="26" rx="5" fill="#e8f1f7" stroke="#1f5f8b"/><text x="84" y="42" text-anchor="middle" fill="#164863" font-weight="700">ロゴ</text>
+    <rect x="160" y="24" width="330" height="26" rx="13" fill="#fff" stroke="#c6d0da"/><text x="325" y="42" text-anchor="middle" fill="#5b6b7b">キーワード検索</text>
+    <rect x="520" y="20" width="72" height="34" rx="5" fill="#fafbfc" stroke="#e5eaef"/><text x="556" y="41" text-anchor="middle" fill="#5b6b7b">ログイン</text>
+    <rect x="600" y="20" width="80" height="34" rx="5" fill="#fafbfc" stroke="#e5eaef"/><text x="640" y="41" text-anchor="middle" fill="#5b6b7b">会員登録</text>
+    <rect x="688" y="20" width="72" height="34" rx="5" fill="#fafbfc" stroke="#e5eaef"/><text x="724" y="41" text-anchor="middle" fill="#5b6b7b">カート</text>
+    <circle cx="748" cy="26" r="8" fill="#d97706"/><text x="748" y="30" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">2</text>
+    <text x="790" y="30" font-size="10" fill="#b45309">← 個数</text>
+
+    <rect x="10" y="64" width="840" height="30" fill="#164863"/>
+    <text x="30" y="84" fill="#dce9f2">トップ　すべての商品　家電　食品・飲料　ファッション　インテリア　スポーツ　ご利用ガイド　お問い合わせ</text>
+
+    <rect x="10" y="106" width="200" height="130" fill="#fff" stroke="#c6d0da"/>
+    <text x="24" y="126" fill="#164863" font-weight="700">カテゴリ</text>
+    <text x="24" y="146" fill="#5b6b7b">大分類 ▸ 小分類</text>
+    <text x="24" y="176" fill="#164863" font-weight="700">絞り込み</text>
+    <text x="24" y="196" fill="#5b6b7b">価格帯（税込）</text>
+    <text x="24" y="214" fill="#5b6b7b">在庫ありのみ</text>
+
+    <rect x="222" y="106" width="628" height="130" fill="#fff" stroke="#c6d0da"/>
+    <text x="238" y="126" fill="#164863" font-weight="700">検索結果／商品一覧</text>
+    <text x="700" y="126" fill="#5b6b7b" font-size="10.5">並び替え ▾</text>
+    <rect x="238" y="138" width="140" height="80" rx="6" fill="#f7fafc" stroke="#dfe5ec"/>
+    <rect x="392" y="138" width="140" height="80" rx="6" fill="#f7fafc" stroke="#dfe5ec"/>
+    <rect x="546" y="138" width="140" height="80" rx="6" fill="#f7fafc" stroke="#dfe5ec"/>
+    <rect x="700" y="138" width="140" height="80" rx="6" fill="#f7fafc" stroke="#dfe5ec"/>
+    <text x="308" y="182" text-anchor="middle" fill="#5b6b7b" font-size="10.5">商品カード</text>
+  </g>
+</svg>
+<figcaption>図 3-1　ショップの画面構成（商品一覧の例）</figcaption>
+</div>
+
+<table>
+  <thead><tr><th style="width:26%">場所</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td>ヘッダー左</td><td>ロゴ。どの画面からでもトップページへ戻れます。</td></tr>
+    <tr><td>ヘッダー中央</td><td>キーワード検索。商品名・メーカー・商品コード・概要が対象です。</td></tr>
+    <tr><td>ヘッダー右</td><td>ログイン状態に応じて <span class="ui">ログイン</span> <span class="ui">会員登録</span>、
+        またはマイページ・お気に入り・ログアウトが表示されます。<span class="ui">カート</span> にはオレンジ色で個数が出ます。</td></tr>
+    <tr><td>ナビゲーション</td><td>大分類カテゴリとご利用ガイド・お問い合わせ。</td></tr>
+    <tr><td>画面上部の帯</td><td>操作結果のお知らせ。緑＝成功、赤＝エラー、青＝情報。</td></tr>
+  </tbody>
+</table>
+
+<h4>商品カードの見方</h4>
+<table>
+  <thead><tr><th style="width:24%">表示</th><th>意味</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-refund">SALE</span></td><td>参考価格より安く設定されている商品。参考価格が打ち消し線で併記されます。</td></tr>
+    <tr><td><span class="badge b-done">NEW</span></td><td>登録から 21 日以内の商品。</td></tr>
+    <tr><td><span class="badge b-prep">軽減税率</span></td><td>消費税 8% が適用される飲食料品。</td></tr>
+    <tr><td>在庫切れ</td><td>カード全体が薄くなり、<span class="ui">カートに入れる</span> は押せません。</td></tr>
+    <tr><td>★の表示</td><td>公開済みレビューの平均評価と件数。レビューが無い商品には表示されません。</td></tr>
+    <tr><td>価格</td><td><strong>税込価格</strong>を表示します。</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s3-2">3.2 商品を探す</h3>
+
+<h4>キーワードで探す</h4>
+<ol class="steps">
+  <li><b>ヘッダーの検索ボックスに入力する</b><br>
+    例：<code>コーヒー</code>、<code>KIT-1001</code>、<code>Brewline</code></li>
+  <li><b><span class="ui">検索</span> をクリックする</b><br>
+    該当件数と結果が表示されます。</li>
+</ol>
+
+<h4>カテゴリで絞り込む</h4>
+<ol class="steps">
+  <li><b>ナビゲーションで大分類をクリックする</b><br>
+    例：<span class="ui">食品・飲料</span>。大分類を選ぶと、その配下の小分類の商品もすべて含まれます。</li>
+  <li><b>左サイドのカテゴリ一覧で小分類をクリックする</b><br>
+    例：<span class="ui">コーヒー・お茶</span>。さらに絞り込まれます。</li>
+</ol>
+
+<h4>価格・在庫で絞り込む／並び替える</h4>
+<ol class="steps">
+  <li><b>左サイドの「絞り込み」に価格を入力する</b><br>
+    <strong>税込価格</strong>で判定します。下限だけ・上限だけの指定もできます。</li>
+  <li><b>必要に応じて <span class="ui">在庫ありのみ表示</span> にチェックを入れる</b></li>
+  <li><b><span class="ui">絞り込む</span> をクリックする</b></li>
+  <li><b>右上の「並び替え」を選ぶ</b><br>
+    おすすめ順／新着順／価格の安い順／価格の高い順／評価の高い順。選ぶと自動的に並び替わります。</li>
+</ol>
+
+<div class="note">
+絞り込みと並び替えは URL に記録されるため、その状態のままブラウザの「お気に入り」に登録したり、
+<span class="ui">戻る</span> で条件を保ったまま戻ったりできます。
+</div>
+
+<h3 id="s3-3">3.3 カートに入れる</h3>
+
+<h4>一覧から入れる</h4>
+<ol class="steps">
+  <li><b>商品カードの <span class="ui">カートに入れる</span> をクリックする</b><br>
+    数量 1 でカートに入ります。画面上部に「カートに追加しました。」と表示され、元の一覧に戻ります。</li>
+</ol>
+
+<h4>数量を指定して入れる</h4>
+<ol class="steps">
+  <li><b>商品名をクリックして商品詳細を開く</b></li>
+  <li><b>「数量」から個数を選ぶ</b><br>
+    選べる上限は「1 注文あたりの上限数」と「在庫数」の小さい方です。</li>
+  <li><b><span class="ui">カートに入れる</span> をクリックする</b></li>
+</ol>
+
+<h4>カートの中身を確認・変更する</h4>
+<ol class="steps">
+  <li><b>ヘッダーの <span class="ui">カート</span> をクリックする</b></li>
+  <li><b>数量を変更する</b><br>
+    明細の「数量」を選び直すと、自動的に金額が再計算されます。</li>
+  <li><b>不要な商品を削除する</b><br>
+    明細右下の <span class="ui">削除</span>。すべて消すときは右上の <span class="ui">すべて削除</span>。</li>
+  <li><b>クーポンを試す（任意）</b><br>
+    右側の「クーポンコード」に入力して <span class="ui">適用</span>。割引後の金額が試算されます。
+    ここでの適用は試算だけで、クーポンは消費されません。</li>
+</ol>
+
+<div class="note">
+<strong>ログインしていなくてもカートは使えます。</strong>
+ブラウザに保存された鍵（Cookie・有効期間 30 日）でカートを覚えています。
+後からログインすると、そのカートの中身が会員のカートに引き継がれます。
+同じ商品が両方にある場合は数量が合算され、上限や在庫を超える分は自動的に調整されます。
+</div>
+
+<h3 id="s3-4">3.4 会員登録・ログイン</h3>
+
+<h4>会員登録</h4>
+<ol class="steps">
+  <li><b>ヘッダーの <span class="ui">会員登録</span> をクリックする</b></li>
+  <li><b>ログイン情報を入力する</b>
+    <ul>
+      <li>メールアドレス（ログイン ID になります）</li>
+      <li>パスワード：<strong>8 文字以上</strong></li>
+      <li>パスワード（確認）：同じ値</li>
+    </ul>
+  </li>
+  <li><b>お客様情報を入力する</b><br>
+    氏名は必須です。住所（郵便番号・番地）まで入力すると、
+    <strong>「登録住所」という名前でお届け先にも自動登録</strong>され、注文時にすぐ選べます。</li>
+  <li><b>利用規約の同意にチェックを入れる</b></li>
+  <li><b><span class="ui">この内容で登録する</span> をクリックする</b><br>
+    登録と同時にログインし、登録特典として <strong>500 ポイント</strong>が付与されます
+    （付与数はサイト設定で変更できます）。</li>
+</ol>
+
+<h4>ログイン・ログアウト</h4>
+<ol class="steps">
+  <li><b>ヘッダーの <span class="ui">ログイン</span> をクリックする</b></li>
+  <li><b>メールアドレスとパスワードを入力し <span class="ui">ログイン</span> をクリックする</b><br>
+    画面下部に検証用アカウントの一覧が表示されているので、そのまま使えます。</li>
+  <li><b>ログアウトする場合はヘッダーの <span class="ui">ログアウト</span> をクリックする</b></li>
+</ol>
+
+<h3 id="s3-5">3.5 注文する</h3>
+<p>注文は「入力 → 確認 → 完了」の 3 ステップです。画面上部に現在のステップが表示されます。</p>
+
+<h4>ステップ 1：お届け先・お支払いの入力</h4>
+<ol class="steps">
+  <li><b>カート画面で <span class="ui">レジに進む</span> をクリックする</b><br>
+    未ログインの場合は <span class="ui">ログインしてレジに進む</span> と表示されます。
+    ログインするとそのまま注文手続きへ進みます。</li>
+  <li><b>お届け先を指定する</b>
+    <ul>
+      <li>登録済みの住所を使う場合：「登録済みのお届け先から選ぶ」で選択します。
+          選んだ内容が下の入力欄と金額に自動で反映されます。</li>
+      <li>その場で入力する場合：「（下の入力欄に直接入力する）」を選び、氏名・郵便番号・都道府県・市区町村・番地を入力します。</li>
+    </ul>
+  </li>
+  <li><b>配送方法を選ぶ</b><br>
+    通常配送／お急ぎ便／クール便。選ぶと<strong>その場で送料が計算し直されます</strong>。
+    通常配送は税込 10,000 円以上で送料無料になり、右側の金額欄に <span class="badge b-done">無料</span> と表示されます。</li>
+  <li><b>希望お届け日を指定する（任意）</b><br>
+    翌日から 30 日後までの範囲で選べます。未指定なら最短でお届けします。</li>
+  <li><b>お支払い方法を選ぶ</b><br>
+    代金引換（330 円）とコンビニ払い（220 円）は手数料が加算されます。</li>
+  <li><b>クーポン・ポイントを指定する（任意）</b>
+    <ul>
+      <li>クーポンコード：例 <code>WELCOME500</code>、<code>SPRING10</code></li>
+      <li>利用ポイント：保有ポイントの範囲で入力します。請求額を超える分は自動的に切り詰められます。</li>
+    </ul>
+    入力後、<span class="ui">入力内容で金額を再計算する</span> をクリックすると金額に反映されます。</li>
+  <li><b>備考を入力する（任意）</b></li>
+  <li><b>右側の金額を確認し <span class="ui">確認画面へ進む</span> をクリックする</b></li>
+</ol>
+
+<div class="note">
+配送方法・お支払い方法・お届け先を切り替えたときは、金額が自動で計算し直されます。
+クーポンコードと利用ポイントを入力したときだけ、<span class="ui">入力内容で金額を再計算する</span> をクリックしてください。
+</div>
+
+<h4>ステップ 2：内容の確認</h4>
+<ol class="steps">
+  <li><b>お届け先・配送方法・お支払い方法・商品・金額を確認する</b></li>
+  <li><b>修正が必要なら <span class="ui">入力内容を修正する</span> をクリックする</b><br>
+    ステップ 1 に戻ります。</li>
+  <li><b>問題なければ <span class="ui">この内容で注文する</span> をクリックする</b></li>
+</ol>
+
+<h4>ステップ 3：完了</h4>
+<p>
+注文番号（<code>20260909-0001</code> の形式）が表示されます。同時に次の処理が行われます。
+</p>
+<ul>
+  <li>在庫の引き当て（商品の在庫が注文数だけ減ります）</li>
+  <li>ポイントの利用と付与</li>
+  <li>クーポンの消し込み</li>
+  <li>カートを空にする</li>
+</ul>
+<div class="ok">
+これらはすべて一括で処理されます。途中で在庫が足りなくなった場合は注文自体が成立せず、
+在庫もポイントもカートも変更されません。エラーメッセージが表示されるので、数量を調整して再度お試しください。
+</div>
+
+<h3 id="s3-6">3.6 注文履歴の確認とキャンセル</h3>
+
+<h4>注文履歴を見る</h4>
+<ol class="steps">
+  <li><b>ヘッダーの <span class="ui">マイページ</span> をクリックする</b></li>
+  <li><b>左メニューの <span class="ui">注文履歴</span> をクリックする</b><br>
+    新しい順に 10 件ずつ表示されます。</li>
+  <li><b><span class="ui">注文詳細</span> をクリックして中身を確認する</b><br>
+    明細・お届け先・お支払い金額・ステータス履歴が確認できます。</li>
+</ol>
+
+<h4>注文をキャンセルする</h4>
+<ol class="steps">
+  <li><b>注文詳細を開く</b></li>
+  <li><b>右上の入力欄にキャンセル理由を入力する（任意）</b></li>
+  <li><b><span class="ui">注文をキャンセル</span> をクリックする</b></li>
+  <li><b>確認メッセージで <span class="ui">OK</span> をクリックする</b></li>
+</ol>
+<div class="warn">
+キャンセルできるのは <span class="badge b-pending">受付</span>
+<span class="badge b-paid">入金確認済</span>
+<span class="badge b-prep">出荷準備中</span> の 3 つのステータスのときだけです。
+<span class="badge b-ship">出荷済</span> 以降は <span class="ui">注文をキャンセル</span> が表示されません。
+出荷後の返品はお問い合わせフォームからご連絡ください。
+</div>
+<p>キャンセルすると、在庫は自動で戻り、使ったポイントは返還され、付与されたポイントは取り消されます。</p>
+
+<h3 id="s3-7">3.7 マイページの各機能</h3>
+
+<div class="cols2">
+<div class="card">
+  <h4>お気に入り</h4>
+  <ol>
+    <li>商品詳細で <span class="ui">♡ お気に入りに追加</span> をクリック</li>
+    <li>マイページの <span class="ui">お気に入り</span> で一覧を確認</li>
+    <li>解除は <span class="ui">♥ お気に入りから削除</span> または一覧の <span class="ui">お気に入りから削除</span></li>
+  </ol>
+  <p class="small">お気に入りにはログインが必要です。</p>
+</div>
+
+<div class="card">
+  <h4>ポイント履歴</h4>
+  <ol>
+    <li>マイページの <span class="ui">ポイント履歴</span> をクリック</li>
+    <li>付与・利用・返還・調整が、増減と適用後残高つきで一覧表示されます</li>
+  </ol>
+  <p class="small">1 ポイント＝1 円としてお支払いに使えます。有効期限はありません。</p>
+</div>
+
+<div class="card">
+  <h4>お届け先の管理</h4>
+  <ol>
+    <li>マイページの <span class="ui">お届け先の管理</span> をクリック</li>
+    <li><span class="ui">お届け先を追加</span> で新規登録</li>
+    <li>「表示名」は自宅・勤務先など、選ぶときの目印になります</li>
+    <li><span class="ui">既定のお届け先にする</span> にチェックを入れると、注文時に最初から選ばれます</li>
+  </ol>
+  <p class="small">既定を新しく設定すると、以前の既定は自動で解除されます。</p>
+</div>
+
+<div class="card">
+  <h4>会員情報・パスワードの変更</h4>
+  <ol>
+    <li>マイページの <span class="ui">会員情報の変更</span> で氏名・連絡先・住所を更新</li>
+    <li><span class="ui">パスワードの変更</span> では現在のパスワードの入力が必要です</li>
+  </ol>
+  <p class="small">メールアドレスは変更できません（入力欄は編集不可）。</p>
+</div>
+</div>
+
+<h3 id="s3-8">3.8 レビュー投稿とお問い合わせ</h3>
+
+<h4>レビューを投稿する</h4>
+<ol class="steps">
+  <li><b>購入した商品の詳細ページを開く</b><br>
+    注文履歴の明細から商品名をクリックすると早く開けます。</li>
+  <li><b>ページ下部の「この商品のレビューを書く」まで移動する</b><br>
+    この欄は、<strong>その商品を購入したことがあり、まだレビューを書いていない会員</strong>にだけ表示されます。</li>
+  <li><b>評価・タイトル・レビュー内容を入力する</b></li>
+  <li><b><span class="ui">レビューを投稿する</span> をクリックする</b><br>
+    既定では「確認後に公開されます」と表示され、管理者の承認後に公開されます。</li>
+</ol>
+
+<h4>お問い合わせを送る</h4>
+<ol class="steps">
+  <li><b>ナビゲーションの <span class="ui">お問い合わせ</span> をクリックする</b><br>
+    ログイン中なら、お名前とメールアドレスが自動で入ります。</li>
+  <li><b>件名と内容を入力し <span class="ui">送信する</span> をクリックする</b></li>
+</ol>
+<div class="note">
+本システムからメールは送信されません。送信内容は管理画面の <span class="menu">お問い合わせ</span> に
+「未対応」として蓄積されます。
+</div>
+
+<h3 id="s3-9">3.9 お支払い方法ごとの流れ</h3>
+
+<h4>クレジットカード</h4>
+<ol class="steps">
+  <li><b>注文手続きの画面で <span class="ui">クレジットカード</span> を選ぶ</b></li>
+  <li><b><span class="ui">確認画面へ進む</span> をクリックする</b><br>
+    確認画面の右側に「カード情報の入力」欄が出ます。</li>
+  <li><b>カード番号・有効期限・セキュリティコードを入力する</b><br>
+    カード名義はローマ字で、任意入力です。</li>
+  <li><b><span class="ui">この内容で注文する</span> をクリックする</b><br>
+    決済代行会社でカードの与信（お支払い枠の確保）が行われます。
+    この時点ではまだ請求は確定しません。実際の請求は商品の出荷時に確定します。</li>
+  <li><b>注文完了画面で「お支払い状況」が <span class="badge b-paid">与信済</span> になっていることを確認する</b><br>
+    カードはブランドと下 4 桁だけが表示されます。</li>
+</ol>
+
+<div class="note">
+<strong>動作確認用のテストカード</strong>：確認画面の「動作確認用のテストカード番号」を開くと一覧が出ます。
+有効期限は今日より後の日付、セキュリティコードは 3 桁の数字を入力してください。
+<table style="margin:8px 0 0">
+  <thead><tr><th style="width:34%">カード番号</th><th>結果</th></tr></thead>
+  <tbody>
+    <tr><td><code>4242 4242 4242 4242</code></td><td>承認される</td></tr>
+    <tr><td><code>5555 5555 5555 4444</code></td><td>承認される（Mastercard）</td></tr>
+    <tr><td><code>4000 0000 0000 3220</code></td><td>本人認証（3-D セキュア）の画面へ進む</td></tr>
+    <tr><td><code>4000 0000 0000 0002</code></td><td>カード会社が拒否</td></tr>
+    <tr><td><code>4000 0000 0000 9995</code></td><td>残高不足</td></tr>
+    <tr><td><code>4000 0000 0000 0119</code></td><td>処理エラー</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>本人認証（3-D セキュア）が求められた場合</h4>
+<ol class="steps">
+  <li><b>認証画面が表示される</b><br>
+    ご注文番号・ご請求金額・カードの下 4 桁が表示されます。</li>
+  <li><b><span class="ui">認証を完了する</span> をクリックする</b><br>
+    認証が通ると与信が取得され、注文完了画面へ進みます。</li>
+</ol>
+<div class="warn">
+<span class="ui">認証に失敗させる（検証用）</span> を押すと、認証が失敗した場合の動きを確認できます。
+このときご注文は取り消され、在庫とポイントは元に戻り、<strong>カートの中身もそのまま残ります</strong>。
+やり直す場合はカートからもう一度お進みください。
+</div>
+
+<h4>コンビニ払い</h4>
+<ol class="steps">
+  <li><b>注文手続きの画面で <span class="ui">コンビニ払い</span> を選ぶ</b><br>
+    手数料 220 円が加算されます。カード情報の入力欄は表示されません。</li>
+  <li><b>注文を確定する</b><br>
+    払込票番号・お支払い先・お支払い期限（既定で 7 日後）が発行されます。</li>
+  <li><b>注文完了画面で払込票番号を控える</b><br>
+    同じ内容はマイページの注文詳細でも確認できます。お支払い状況は
+    <span class="badge b-prep">入金待ち</span> です。</li>
+  <li><b>コンビニでお支払いいただくと、入金確認済へ自動で進む</b><br>
+    決済代行会社からの入金通知を受け取った時点で、お支払い状況が
+    <span class="badge b-done">売上確定</span>、ご注文が「入金確認済」になります。</li>
+</ol>
+
+<h4>銀行振込</h4>
+<ol class="steps">
+  <li><b>注文を確定すると、注文完了画面と注文詳細に振込先が表示される</b><br>
+    お支払い状況は <span class="badge b-prep">入金待ち</span> です。</li>
+  <li><b>ご入金後、店舗側で入金を確認するとご注文が進む</b><br>
+    こちらは決済代行会社を経由しないため、店舗の担当者が入金を確認して手動で進めます。</li>
+</ol>
+
+<h4>代金引換</h4>
+<p>
+オンラインでの決済は行いません。お支払い状況は <span class="badge b-ok">決済不要</span> と表示され、
+商品お受け取り時に配送員へお支払いいただきます。手数料 330 円が加算されます。
+</p>
+
+<h4>お支払い状況の見方</h4>
+<table>
+  <thead><tr><th style="width:26%">表示</th><th>意味</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-warn">未決済</span></td><td>決済の手続き前</td></tr>
+    <tr><td><span class="badge b-warn">本人認証待ち</span></td><td>3-D セキュアの認証が途中。「お支払いの本人認証を続ける」から再開できます</td></tr>
+    <tr><td><span class="badge b-prep">入金待ち</span></td><td>コンビニ払い・銀行振込のご入金待ち</td></tr>
+    <tr><td><span class="badge b-paid">与信済</span></td><td>カードのお支払い枠を確保済み。請求はまだ確定していません</td></tr>
+    <tr><td><span class="badge b-done">売上確定</span></td><td>ご請求が確定しました</td></tr>
+    <tr><td><span class="badge b-dgr">一部返金 / 返金済</span></td><td>返金の手続きが済んでいます</td></tr>
+    <tr><td><span class="badge b-off">与信取消</span></td><td>ご請求は発生しません</td></tr>
+    <tr><td><span class="badge b-dgr">決済失敗</span></td><td>お支払いが完了しなかったため、ご注文は取り消されています</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================ -->
+<h2 id="s4">4. 管理画面の操作</h2>
+
+<h3 id="s4-1">4.1 ログインと画面構成</h3>
+
+<ol class="steps">
+  <li><b>ブラウザで <code>http://localhost:5280/admin</code> を開く</b><br>
+    ショップのフッター <span class="ui">管理画面</span> からも入れます。</li>
+  <li><b>ログイン ID とパスワードを入力する</b><br>
+    <code>admin</code> / <code>Admin#12345</code>（管理者）または <code>staff</code> / <code>Staff#12345</code>（運用担当）</li>
+  <li><b><span class="ui">ログイン</span> をクリックする</b><br>
+    ダッシュボードが表示されます。</li>
+</ol>
+
+<table>
+  <thead><tr><th style="width:22%">場所</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td>上部バー左</td><td>ショップ名と「BACK OFFICE」。クリックでダッシュボードへ。</td></tr>
+    <tr><td>上部バー右</td><td>ログイン中の担当者名と権限、<span class="ui">ショップを表示 ↗</span>（別タブで開く）、<span class="ui">ログアウト</span>。</td></tr>
+    <tr><td>左サイドメニュー</td><td>4 グループ。<span class="menu">受注管理</span> <span class="menu">商品管理</span>
+        <span class="menu">顧客・販促</span> <span class="menu">分析・設定</span></td></tr>
+    <tr><td>本文上部</td><td>操作結果のお知らせ（緑＝成功、赤＝エラー）。</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+運用担当（Staff）でログインした場合、<span class="menu">サイト設定</span> はメニューに表示されず、
+URL を直接入力してもログイン画面に戻されます。会員のポイント調整欄も表示されません。
+</div>
+
+<h3 id="s4-2">4.2 ダッシュボード</h3>
+<p>ログイン直後に表示される画面です。当日の状況を一目で把握できます。</p>
+<table>
+  <thead><tr><th style="width:26%">表示</th><th>内容と使い方</th></tr></thead>
+  <tbody>
+    <tr><td>本日の売上／今月の売上</td><td>キャンセル・返金を除いた受注ベースの金額と件数。</td></tr>
+    <tr><td>未処理の受注</td><td><span class="badge b-pending">受付</span> と <span class="badge b-paid">入金確認済</span> の合計件数。
+        まず着手すべき件数です。クリックできないので <span class="menu">受注一覧</span> から絞り込んでください。</td></tr>
+    <tr><td>会員数／公開商品</td><td>登録会員数と公開中の商品件数。</td></tr>
+    <tr><td>要対応</td><td>承認待ちレビューと未対応のお問い合わせの合計。</td></tr>
+    <tr><td>直近 14 日の売上推移</td><td>棒グラフ。棒にマウスを乗せると日付・金額・件数が表示されます。売上のない日も 0 で表示されます。</td></tr>
+    <tr><td>直近の受注</td><td>最新 8 件。注文番号をクリックすると受注詳細へ移動します。</td></tr>
+    <tr><td>在庫が少ない商品</td><td>在庫が安全在庫以下の商品を最大 8 件。在庫 0 は赤、僅少はオレンジで表示されます。商品名から編集画面へ移動できます。</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s4-3">4.3 受注管理</h3>
+
+<h4>受注を探す</h4>
+<ol class="steps">
+  <li><b><span class="menu">受注一覧</span> をクリックする</b></li>
+  <li><b>条件を指定して <span class="ui">検索</span> をクリックする</b>
+    <ul>
+      <li>キーワード：注文番号・お届け先氏名・会員のメールアドレス</li>
+      <li>ステータス：受付／入金確認済／出荷準備中／出荷済／完了／キャンセル／返金済</li>
+      <li>注文日：開始日・終了日（両端を含みます）</li>
+    </ul>
+  </li>
+  <li><b>条件を消すときは <span class="ui">条件クリア</span> をクリックする</b></li>
+</ol>
+
+<h4>受注の内容を確認する</h4>
+<ol class="steps">
+  <li><b>注文番号または <span class="ui">詳細</span> をクリックする</b></li>
+  <li><b>受注詳細で内容を確認する</b>
+    <ul>
+      <li>注文明細：商品コード・税抜単価・税率・数量・小計</li>
+      <li>お届け先：住所と配送方法、追跡番号</li>
+      <li>会員・お支払い：会員名（クリックで会員詳細へ）、支払方法、入金日時・出荷日時、クーポン</li>
+      <li>ステータス履歴：いつ誰がどの状態へ変えたか</li>
+      <li>金額：商品計から請求金額までの内訳</li>
+    </ul>
+  </li>
+</ol>
+
+<h4>ステータスを変更する</h4>
+<ol class="steps">
+  <li><b>受注詳細の右下「ステータスの変更」を見る</b><br>
+    「変更後のステータス」には、<strong>現在の状態から進める先だけ</strong>が表示されます。</li>
+  <li><b>変更後のステータスを選ぶ</b></li>
+  <li><b>出荷済にする場合は「追跡番号」を入力する</b></li>
+  <li><b>必要に応じて「備考」を入力する</b><br>
+    履歴に残ります。キャンセル・返金のときは理由を入れておくと後から確認しやすくなります。</li>
+  <li><b><span class="ui">ステータスを変更</span> をクリックし、確認メッセージで <span class="ui">OK</span></b></li>
+</ol>
+
+<table>
+  <thead><tr><th style="width:24%">現在</th><th style="width:40%">進める先</th><th>備考</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-pending">受付</span></td><td>入金確認済／出荷準備中／キャンセル</td><td>入金確認を省いて出荷準備中へ進めることもできます</td></tr>
+    <tr><td><span class="badge b-paid">入金確認済</span></td><td>出荷準備中／キャンセル／返金済</td><td>―</td></tr>
+    <tr><td><span class="badge b-prep">出荷準備中</span></td><td>出荷済／キャンセル／返金済</td><td>出荷時に追跡番号を入力します</td></tr>
+    <tr><td><span class="badge b-ship">出荷済</span></td><td>完了／返金済</td><td><strong>キャンセルはできません</strong></td></tr>
+    <tr><td><span class="badge b-done">完了</span></td><td>返金済</td><td>―</td></tr>
+    <tr><td><span class="badge b-cancel">キャンセル</span> <span class="badge b-refund">返金済</span></td><td>（変更できません）</td><td>「これ以上変更できません」と表示されます</td></tr>
+  </tbody>
+</table>
+
+<div class="warn">
+<strong>キャンセル・返金を選ぶと、次の処理が自動で実行されます。</strong>
+<ul style="margin-bottom:0">
+  <li>注文した商品の在庫を戻す（在庫履歴に「キャンセルによる戻し」を記録）</li>
+  <li>付与済みポイントを取り消す</li>
+  <li>利用されたポイントを返還する</li>
+  <li>クーポンの利用回数を 1 減らし、利用実績を取り消す</li>
+</ul>
+</div>
+
+<h4>管理メモを残す</h4>
+<ol class="steps">
+  <li><b>受注詳細の「管理メモ」欄に入力する</b><br>
+    電話でのやり取りなど、社内向けの記録に使います。購入者には表示されません。</li>
+  <li><b><span class="ui">メモを保存</span> をクリックする</b></li>
+</ol>
+
+<h4>受注データを CSV に出力する</h4>
+<ol class="steps">
+  <li><b>受注一覧で注文日の範囲を指定して <span class="ui">検索</span> する</b></li>
+  <li><b>右上の <span class="ui">CSV で書き出す</span> をクリックする</b><br>
+    指定した期間の受注が <code>orders_YYYYMMDD_YYYYMMDD.csv</code> という名前でダウンロードされます。
+    期間を指定していない場合は「1 か月前から本日まで」が対象です。</li>
+  <li><b>Excel で開く</b><br>
+    UTF-8 BOM 付きで出力しているため、そのままダブルクリックしても文字化けしません。</li>
+</ol>
+<p class="small">
+CSV は<strong>注文明細 1 行につき 1 レコード</strong>です。1 つの注文に 3 商品が含まれる場合は 3 行になり、
+注文単位の金額（請求金額など）は各行に繰り返し出力されます。列の一覧は<a href="#s7-4">付録 7.4</a> を参照してください。
+</p>
+
+<h3 id="s4-4">4.4 商品管理</h3>
+
+<h4>商品を探す</h4>
+<ol class="steps">
+  <li><b><span class="menu">商品一覧</span> をクリックする</b><br>
+    <strong>非公開の商品も含めて</strong>表示されます。</li>
+  <li><b>キーワード（商品名・商品コード）、カテゴリ、公開状態で絞り込む</b></li>
+</ol>
+
+<h4>新しい商品を登録する</h4>
+<ol class="steps">
+  <li><b>商品一覧の右上 <span class="ui">商品を新規登録</span> をクリックする</b></li>
+  <li><b>商品情報を入力する</b>
+    <table style="margin:8px 0 0">
+      <thead><tr><th style="width:30%">項目</th><th>入力内容</th></tr></thead>
+      <tbody>
+        <tr><td>商品コード（SKU）<span class="small">必須</span></td><td>他の商品と重複しないコード。例 <code>KIT-2001</code></td></tr>
+        <tr><td>カテゴリ<span class="small">必須</span></td><td>小分類から選びます（大分類は選択肢に出ません）</td></tr>
+        <tr><td>商品名<span class="small">必須</span></td><td>一覧・詳細に表示される名称</td></tr>
+        <tr><td>メーカー</td><td>キーワード検索の対象になります</td></tr>
+        <tr><td>概要</td><td>一覧カードと商品詳細の冒頭に出る短い説明。検索対象</td></tr>
+        <tr><td>商品説明</td><td>詳細ページに改行を保ったまま表示されます</td></tr>
+      </tbody>
+    </table>
+  </li>
+  <li><b>価格・数量を入力する</b>
+    <table style="margin:8px 0 0">
+      <thead><tr><th style="width:30%">項目</th><th>入力内容</th></tr></thead>
+      <tbody>
+        <tr><td>税抜単価<span class="small">必須</span></td><td><strong>税抜</strong>で入力します。ショップには税込価格が表示されます</td></tr>
+        <tr><td>参考価格</td><td>税抜単価より高い値を入れたときだけ、打ち消し線付きで表示され <span class="badge b-refund">SALE</span> が付きます</td></tr>
+        <tr><td>消費税率<span class="small">必須</span></td><td>標準税率 10%／軽減税率 8%（飲食料品）</td></tr>
+        <tr><td>1 回の注文での上限数<span class="small">必須</span></td><td>1 人が一度に買える数の上限</td></tr>
+        <tr><td>安全在庫</td><td>この数以下になるとダッシュボードと商品詳細で警告表示になります</td></tr>
+        <tr><td>初期在庫数</td><td><strong>新規登録時のみ入力可</strong>。登録と同時に「入庫」として記録されます</td></tr>
+      </tbody>
+    </table>
+  </li>
+  <li><b>表示設定を指定する</b>
+    <ul>
+      <li>画像 URL：未入力なら商品名から自動生成した画像が表示されます</li>
+      <li><span class="ui">ショップに公開する</span>：チェックを外すと購入者からは見えません</li>
+      <li><span class="ui">トップページの「おすすめ商品」に表示する</span></li>
+    </ul>
+  </li>
+  <li><b><span class="ui">保存する</span> をクリックする</b></li>
+</ol>
+
+<h4>商品を編集する</h4>
+<ol class="steps">
+  <li><b>商品一覧で商品名または <span class="ui">編集</span> をクリックする</b></li>
+  <li><b>内容を修正して <span class="ui">保存する</span> をクリックする</b></li>
+</ol>
+<div class="warn">
+既存商品の<strong>在庫数は編集画面から直接変更できません</strong>（入力欄が灰色になっています）。
+在庫の増減は必ず「在庫の入出庫」から行い、理由と履歴が残るようにしています（<a href="#s4-5">4.5</a>）。
+</div>
+
+<h4>公開・非公開を切り替える</h4>
+<ol class="steps">
+  <li><b>商品一覧の右端 <span class="ui">非公開に</span>／<span class="ui">公開に</span> をクリックする</b><br>
+    一覧の絞り込み条件を保ったまま切り替わります。</li>
+</ol>
+<p class="small">
+販売を終了する場合は削除ではなく非公開にしてください。過去の注文明細から商品を参照しているため、
+商品の削除はできない設計になっています。
+</p>
+
+<h4>ショップでの見え方を確認する</h4>
+<ol class="steps">
+  <li><b>商品編集画面の右上 <span class="ui">店頭表示を確認 ↗</span> をクリックする</b><br>
+    別タブでショップの商品詳細が開きます。非公開の商品は購入者側では表示されないため、
+    確認したい場合は一時的に公開してください。</li>
+</ol>
+
+<h3 id="s4-5">4.5 在庫管理</h3>
+
+<h4>入庫・調整を登録する</h4>
+<ol class="steps">
+  <li><b>商品編集画面を開く</b><br>
+    ダッシュボードの「在庫が少ない商品」からも直接開けます。</li>
+  <li><b>右側「在庫の入出庫」で種別を選ぶ</b>
+    <ul>
+      <li><strong>入庫</strong>：仕入れ・入荷したとき</li>
+      <li><strong>棚卸調整</strong>：実地棚卸との差異を合わせるとき</li>
+      <li><strong>返品による戻し</strong>：出荷後に返品を受け取ったとき</li>
+    </ul>
+  </li>
+  <li><b>増減数を入力する</b><br>
+    増やすときは正の数（例 <code>20</code>）、減らすときは<strong>マイナス</strong>（例 <code>-3</code>）で入力します。</li>
+  <li><b>メモを入力する（推奨）</b><br>
+    例：「◯◯商事より入荷」「棚卸差異 −3」</li>
+  <li><b><span class="ui">在庫を更新</span> をクリックする</b><br>
+    現在の在庫と履歴がすぐに更新されます。</li>
+</ol>
+<div class="ng">
+適用後の在庫が<strong>マイナスになる操作は拒否されます</strong>。
+「在庫がマイナスになります（現在 3 個）。」と表示された場合は、増減数を見直してください。
+</div>
+
+<h4>在庫の履歴を確認する</h4>
+<p>
+商品編集画面の右下「在庫履歴（最新 20 件）」に、日時・種別・増減・残数が新しい順で表示されます。
+行にマウスを乗せると、登録時のメモが表示されます。
+</p>
+<table>
+  <thead><tr><th style="width:28%">種別</th><th>記録されるタイミング</th></tr></thead>
+  <tbody>
+    <tr><td>入庫</td><td>商品の新規登録（初期在庫あり）、管理画面からの入庫登録</td></tr>
+    <tr><td>出庫（注文）</td><td>購入者が注文を確定したとき（自動）</td></tr>
+    <tr><td>返品・キャンセル戻し</td><td>注文がキャンセル・返金になったとき（自動）、管理画面からの返品戻し</td></tr>
+    <tr><td>棚卸調整</td><td>管理画面からの調整登録</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s4-6">4.6 カテゴリ管理</h3>
+
+<h4>カテゴリを追加する</h4>
+<ol class="steps">
+  <li><b><span class="menu">カテゴリ</span> → <span class="ui">カテゴリを追加</span> をクリックする</b></li>
+  <li><b>カテゴリコードとカテゴリ名を入力する</b><br>
+    コードは他と重複しない値にします（例 <code>KADEN-COOK</code>）。</li>
+  <li><b>親カテゴリを選ぶ</b>
+    <ul>
+      <li>大分類として作る場合：「（大分類として登録する）」を選択</li>
+      <li>小分類として作る場合：所属させる大分類を選択</li>
+    </ul>
+  </li>
+  <li><b>表示順を入力する</b><br>
+    小さい値ほど先に表示されます。</li>
+  <li><b><span class="ui">保存する</span> をクリックする</b></li>
+</ol>
+<p class="small">
+商品を登録できるのは<strong>小分類だけ</strong>です。大分類は商品の入れ物ではなく、まとめて絞り込むための区分です。
+</p>
+
+<h4>カテゴリを削除する</h4>
+<ol class="steps">
+  <li><b>カテゴリ一覧で <span class="ui">削除</span> をクリックし、確認で <span class="ui">OK</span></b></li>
+</ol>
+<div class="ng">
+商品が 1 件でも登録されているカテゴリ、子カテゴリを持つ大分類は削除できません。
+先に商品のカテゴリを移すか、子カテゴリを削除してください。
+一時的に隠したいだけなら、編集画面で <span class="ui">ショップに表示する</span> のチェックを外してください。
+</div>
+
+<h3 id="s4-7">4.7 会員管理</h3>
+
+<h4>会員を探す・確認する</h4>
+<ol class="steps">
+  <li><b><span class="menu">会員一覧</span> をクリックする</b></li>
+  <li><b>氏名・メールアドレス・電話番号で検索する</b></li>
+  <li><b>氏名または <span class="ui">詳細</span> をクリックする</b><br>
+    会員情報、保有ポイント、登録日、最終ログイン日時、直近 20 件の注文履歴が確認できます。</li>
+</ol>
+
+<h4>アカウントを無効にする／戻す</h4>
+<ol class="steps">
+  <li><b>会員詳細の右側 <span class="ui">アカウントを無効にする</span> をクリックする</b></li>
+  <li><b>確認メッセージで <span class="ui">OK</span></b></li>
+</ol>
+<div class="warn">
+無効にすると、その会員はログインできなくなります。
+<strong>すでにログイン中のセッションも次の操作時点で無効になります</strong>（自動的にログアウトされます）。
+元に戻すときは <span class="ui">アカウントを有効にする</span> をクリックします。
+</div>
+
+<h4>ポイントを調整する（管理者のみ）</h4>
+<ol class="steps">
+  <li><b>会員詳細の右側「ポイントの調整」を開く</b><br>
+    運用担当（Staff）でログインしている場合、この欄は表示されません。</li>
+  <li><b>増減ポイントを入力する</b><br>
+    付与は正の数、減算はマイナス（例 <code>-200</code>）。</li>
+  <li><b>理由を入力する</b><br>
+    会員のポイント履歴に記録され、購入者からも見えます。例：「お詫びによる付与」</li>
+  <li><b><span class="ui">ポイントを調整</span> をクリックする</b></li>
+</ol>
+<p class="small">残高がマイナスになる調整は拒否されます。</p>
+
+<h3 id="s4-8">4.8 クーポン管理</h3>
+
+<h4>クーポンを発行する</h4>
+<ol class="steps">
+  <li><b><span class="menu">クーポン</span> → <span class="ui">クーポンを追加</span> をクリックする</b></li>
+  <li><b>クーポンコードと名称を入力する</b><br>
+    コードは英数字で入力します。小文字で入力しても<strong>自動的に大文字に変換</strong>されます。
+    名称は購入者向けの説明としてトップページにも表示されます。</li>
+  <li><b>割引方式と割引値を指定する</b>
+    <table style="margin:8px 0 0">
+      <thead><tr><th style="width:26%">方式</th><th style="width:20%">割引値の意味</th><th>割引上限額</th></tr></thead>
+      <tbody>
+        <tr><td>定額割引（円）</td><td>そのまま円で割引</td><td>使用しません</td></tr>
+        <tr><td>定率割引（％）</td><td>％で指定（例 <code>10</code>）</td><td>上限を設けるときに入力。<code>0</code> なら上限なし</td></tr>
+      </tbody>
+    </table>
+  </li>
+  <li><b>利用条件を指定する</b>
+    <ul>
+      <li>最低注文金額：<strong>税抜</strong>の商品合計で判定します</li>
+      <li>全体の利用可能回数：<code>0</code> なら無制限</li>
+      <li>1 会員あたりの利用回数：<code>0</code> なら無制限、<code>1</code> なら 1 人 1 回</li>
+    </ul>
+  </li>
+  <li><b>有効期間を指定する</b></li>
+  <li><b><span class="ui">このクーポンを有効にする</span> にチェックが入っていることを確認する</b></li>
+  <li><b><span class="ui">保存する</span> をクリックする</b></li>
+</ol>
+
+<h4>クーポンの状態を見る</h4>
+<table>
+  <thead><tr><th style="width:24%">状態</th><th>意味</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-done">利用可</span></td><td>有効かつ期間内。購入者が使えます</td></tr>
+    <tr><td><span class="badge b-pending">開始前</span></td><td>有効期間の開始前</td></tr>
+    <tr><td><span class="badge b-cancel">期限切れ</span></td><td>有効期間を過ぎています</td></tr>
+    <tr><td><span class="badge b-cancel">停止</span></td><td><span class="ui">このクーポンを有効にする</span> のチェックが外れています</td></tr>
+  </tbody>
+</table>
+<p class="small">
+一覧の「利用実績」列は「利用回数 / 全体の上限」を表します。上限なしの場合は回数のみ表示されます。
+注文がキャンセルされると、この回数は自動的に 1 減ります。
+</p>
+
+<h4>クーポンを止める</h4>
+<ol class="steps">
+  <li><b>クーポン一覧で <span class="ui">編集</span> をクリックする</b></li>
+  <li><b><span class="ui">このクーポンを有効にする</span> のチェックを外して <span class="ui">保存する</span></b><br>
+    以降、購入者はそのコードを使えなくなります。過去の利用実績は残ります。</li>
+</ol>
+
+<h3 id="s4-9">4.9 レビュー管理</h3>
+<ol class="steps">
+  <li><b><span class="menu">レビュー</span> をクリックする</b></li>
+  <li><b>「公開状態」で <span class="ui">承認待ち</span> を選ぶ</b><br>
+    選択すると自動的に絞り込まれます。</li>
+  <li><b>内容を確認する</b><br>
+    投稿日・商品・投稿者・評価・タイトル・本文が一覧で確認できます。</li>
+  <li><b>公開する場合は <span class="ui">公開する</span>、公開しない場合は <span class="ui">非公開</span> をクリックする</b></li>
+</ol>
+<p class="small">
+公開したレビューは、商品詳細のレビュー欄と、一覧・詳細の平均評価に反映されます。
+非公開にすると平均評価の計算からも外れます。
+</p>
+<div class="note">
+承認を省いて投稿と同時に公開したい場合は、<span class="menu">サイト設定</span> の
+<code>AutoApproveReview</code> を <code>true</code> に変更してください（<a href="#s4-12">4.12</a>）。
+</div>
+
+<h3 id="s4-10">4.10 お問い合わせ</h3>
+<ol class="steps">
+  <li><b><span class="menu">お問い合わせ</span> をクリックする</b></li>
+  <li><b>「対応状況」で <span class="ui">未対応</span> を選ぶ</b></li>
+  <li><b>内容を確認する</b><br>
+    お名前・メールアドレス・会員かどうか・受付日時・本文が表示されます。</li>
+  <li><b>対応後、「対応記録」に対応内容を入力する</b><br>
+    例：「電話にて回答済み。9/10 に再送手配」</li>
+  <li><b><span class="ui">対応済みにする</span> をクリックする</b></li>
+</ol>
+<div class="warn">
+本システムからメールは送信されません。返信は別途、メールソフトや電話で行い、
+その結果をこの「対応記録」に残す運用になります。
+</div>
+
+<h3 id="s4-11">4.11 売上レポート</h3>
+<ol class="steps">
+  <li><b><span class="menu">売上レポート</span> をクリックする</b><br>
+    既定では「本日を含む直近 30 日間」が集計されます。</li>
+  <li><b>開始日・終了日を指定して <span class="ui">集計する</span> をクリックする</b></li>
+  <li><b>結果を確認する</b>
+    <table style="margin:8px 0 0">
+      <thead><tr><th style="width:28%">表示</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>売上合計／受注件数</td><td>期間内の合計。1 日あたりの平均件数も表示</td></tr>
+        <tr><td>平均客単価</td><td>売上合計 ÷ 受注件数</td></tr>
+        <tr><td>日次平均売上</td><td>売上合計 ÷ 日数</td></tr>
+        <tr><td>日別売上</td><td>棒グラフ。棒にマウスを乗せると日付・金額・件数を表示</td></tr>
+        <tr><td>商品別売上</td><td>売上金額の多い順に上位 20 件（税抜）。商品名から編集画面へ移動できます</td></tr>
+        <tr><td>カテゴリ別売上</td><td>カテゴリごとの数量・金額・構成比（税抜）</td></tr>
+      </tbody>
+    </table>
+  </li>
+  <li><b>明細が必要な場合は <span class="ui">この期間を CSV 出力</span> をクリックする</b></li>
+</ol>
+<div class="note">
+集計対象は <span class="badge b-paid">入金確認済</span> <span class="badge b-prep">出荷準備中</span>
+<span class="badge b-ship">出荷済</span> <span class="badge b-done">完了</span> の注文です。
+<span class="badge b-pending">受付</span>（未入金）、<span class="badge b-cancel">キャンセル</span>、
+<span class="badge b-refund">返金済</span> は含まれません。<br>
+また、日別売上・客単価は<strong>請求金額（税込・送料込）</strong>、
+商品別・カテゴリ別売上は<strong>商品の税抜金額</strong>で集計しています。両者の合計は一致しません。
+</div>
+
+<h3 id="s4-12">4.12 サイト設定（管理者のみ）</h3>
+<ol class="steps">
+  <li><b><span class="menu">サイト設定</span> をクリックする</b></li>
+  <li><b>変更したい設定の入力欄を書き換える</b></li>
+  <li><b>その行の <span class="ui">保存</span> をクリックする</b><br>
+    設定は<strong>即座に反映</strong>されます。アプリの再起動は不要です。</li>
+</ol>
+<table>
+  <thead><tr><th style="width:24%">設定キー</th><th style="width:16%">初期値</th><th>意味と入力形式</th></tr></thead>
+  <tbody>
+    <tr><td><code>SiteName</code></td><td>Claude Store</td><td>ヘッダー・ブラウザタブに表示するショップ名</td></tr>
+    <tr><td><code>PointEarnRate</code></td><td>0.01</td><td>ポイント付与率。<code>0.01</code> で 1%、<code>0.05</code> で 5%。割引後の税抜商品金額に対して付与します</td></tr>
+    <tr><td><code>SignupBonusPoints</code></td><td>500</td><td>会員登録時に付与するポイント数。<code>0</code> で付与しない</td></tr>
+    <tr><td><code>AutoApproveReview</code></td><td>false</td><td><code>true</code> にすると、レビューを承認なしで即座に公開します</td></tr>
+    <tr><td><code>ContactEmail</code></td><td>support@example.local</td><td>お問い合わせ窓口として表示するメールアドレス</td></tr>
+  </tbody>
+</table>
+<div class="warn">
+値の形式が正しくない場合（例：<code>PointEarnRate</code> に <code>1%</code> と入力）、
+保存自体は成功しますが、システムは初期値（0.01）で動作します。
+数値は <code>0.01</code>、真偽値は <code>true</code> / <code>false</code> の形式で入力してください。
+</div>
+
+<h3 id="s4-13">4.13 決済の管理</h3>
+
+<h4>接続中の決済代行会社を確認する</h4>
+<ol class="steps">
+  <li><b><span class="menu">決済一覧</span> をクリックする</b></li>
+  <li><b>上部の「接続中の決済代行会社」を見る</b>
+    <table style="margin:8px 0 0">
+      <thead><tr><th style="width:30%">項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>連携先</td><td>接続している決済代行会社の名称</td></tr>
+        <tr><td>接続方式</td><td>プロセス内接続／REST API（HTTP 経由）。<code>appsettings.json</code> の <code>Payments:Transport</code> で切り替えます</td></tr>
+        <tr><td>売上確定のタイミング</td><td>出荷時に確定／注文時に即時確定。サイト設定の <code>PaymentCaptureMode</code> で変更します</td></tr>
+      </tbody>
+    </table>
+  </li>
+</ol>
+
+<h4>決済を探す</h4>
+<ol class="steps">
+  <li><b><span class="menu">決済一覧</span> で条件を指定して <span class="ui">検索</span> をクリックする</b>
+    <ul>
+      <li>キーワード：注文番号・決済代行会社の決済 ID・払込票番号</li>
+      <li>決済状態：与信済／売上確定／入金待ち／決済失敗など</li>
+      <li>決済方式：カード／コンビニ払い／銀行振込／代金引換</li>
+    </ul>
+  </li>
+  <li><b><span class="ui">受注詳細</span> をクリックすると、その注文の詳細と決済操作へ移動する</b></li>
+</ol>
+
+<h4>売上を確定する</h4>
+<ol class="steps">
+  <li><b>受注詳細を開き、右側の「決済」欄を見る</b><br>
+    状態が <span class="badge b-paid">与信済</span> のとき、<span class="ui">売上を確定する</span> が表示されます。</li>
+  <li><b><span class="ui">売上を確定する</span> をクリックし、確認で <span class="ui">OK</span></b></li>
+</ol>
+<div class="note">
+通常は、ご注文を <span class="badge b-ship">出荷済</span> に進めた時点で<strong>自動的に売上が確定します</strong>。
+このボタンは、出荷前に確定させたい場合や、自動確定に失敗したものをやり直す場合に使います。
+</div>
+
+<h4>与信を取り消す</h4>
+<ol class="steps">
+  <li><b>受注詳細の「決済」欄で <span class="ui">与信を取り消す</span> をクリックする</b><br>
+    与信済のカード決済でのみ表示されます。請求は発生していないため、返金は生じません。</li>
+</ol>
+<p class="small">
+ご注文自体を取り消す場合は、この操作ではなく「ステータスの変更」から
+<span class="ui">キャンセル</span> を選んでください。在庫・ポイント・クーポンと決済がまとめて元に戻ります。
+</p>
+
+<h4>返金する</h4>
+<ol class="steps">
+  <li><b>受注詳細の「決済」欄で返金額を入力する</b><br>
+    初期値は返金可能額の全額です。金額を減らせば一部返金になります。</li>
+  <li><b>返金理由を入力する</b></li>
+  <li><b><span class="ui">返金する</span> をクリックし、確認で <span class="ui">OK</span></b></li>
+</ol>
+<div class="warn">
+返金は、売上が確定している決済にのみ行えます。返金可能額（売上確定額 − 返金済額）を超える金額は受け付けません。
+一部返金を繰り返して全額に達すると、状態は <span class="badge b-dgr">返金済</span> になります。
+</div>
+
+<h4>コンビニ払いの入金通知を確認する</h4>
+<p>
+本番環境では、購入者がコンビニで支払った時点で決済代行会社から通知が届き、
+自動的に「入金確認済」まで進みます。検証環境では次の操作で同じ流れを再現できます。
+</p>
+<ol class="steps">
+  <li><b>コンビニ払いの注文の受注詳細を開く</b><br>
+    決済の状態が <span class="badge b-prep">入金待ち</span> のとき、
+    <span class="ui">入金通知を送信（検証用）</span> が表示されます。</li>
+  <li><b><span class="ui">入金通知を送信（検証用）</span> をクリックする</b><br>
+    署名つきの通知が受信処理を通り、決済が <span class="badge b-done">売上確定</span>、
+    ご注文が「入金確認済」に進みます。</li>
+  <li><b><span class="menu">決済通知ログ</span> で受信内容を確認する</b><br>
+    署名の検証結果（検証 OK／不一致）、処理結果、受信した本文が記録されています。</li>
+</ol>
+
+<h4>決済代行会社とのやり取りを確認する</h4>
+<p>
+受注詳細の「決済代行会社とのやり取り」に、与信・売上確定・返金・通知受信などが新しい順に並びます。
+各行の <span class="ui">通信内容</span> を開くと、送信した内容と受信した内容が確認できます。
+障害の切り分けや、決済代行会社への問い合わせの際に使ってください。
+</p>
+<div class="note">
+<strong>カード番号とセキュリティコードは、この記録にも一切残りません。</strong>
+保存されるのはカードブランドと下 4 桁だけです。
+</div>
+
+<h4>売上確定のタイミングを変える</h4>
+<ol class="steps">
+  <li><b><span class="menu">サイト設定</span> を開く（管理者のみ）</b></li>
+  <li><b><code>PaymentCaptureMode</code> の値を書き換えて <span class="ui">保存</span></b>
+    <table style="margin:8px 0 0">
+      <thead><tr><th style="width:26%">値</th><th>動き</th></tr></thead>
+      <tbody>
+        <tr><td><code>OnShipment</code><span class="small">（既定）</span></td><td>注文時は与信のみ。出荷済へ進めた時点で売上を確定する</td></tr>
+        <tr><td><code>Immediate</code></td><td>注文時に与信と売上確定をまとめて行う。注文はそのまま「入金確認済」になる</td></tr>
+      </tbody>
+    </table>
+  </li>
+</ol>
+
+<!-- ============================================ -->
+<h2 id="s5">5. 業務シナリオ別の手順</h2>
+
+<h3>5.1 1 日の受注処理</h3>
+<ol class="steps">
+  <li><b>ダッシュボードで「未処理の受注」を確認する</b></li>
+  <li><b><span class="menu">受注一覧</span> でステータス <span class="ui">受付</span> を選んで検索する</b><br>
+    銀行振込・コンビニ払いの注文は入金確認が必要です。</li>
+  <li><b>入金が確認できた注文を <span class="badge b-paid">入金確認済</span> に変更する</b><br>
+    クレジットカード・代金引換の注文は、そのまま出荷準備中へ進めても構いません。</li>
+  <li><b>ステータス <span class="ui">入金確認済</span> で検索し、出荷作業に入る注文を <span class="badge b-prep">出荷準備中</span> に変更する</b></li>
+  <li><b>梱包・発送が終わったら <span class="badge b-ship">出荷済</span> に変更し、追跡番号を入力する</b><br>
+    カード決済は、このタイミングで<strong>自動的に売上が確定します</strong>（決済の状態が
+    <span class="badge b-paid">与信済</span> から <span class="badge b-done">売上確定</span> になります）。
+    確定に失敗した場合はステータスも変わらず、理由が画面に表示されます。</li>
+  <li><b>お届けが完了した注文を <span class="badge b-done">完了</span> に変更する</b><br>
+    出荷から数日後にまとめて処理して構いません。</li>
+</ol>
+
+<h3>5.2 新しい商品を売り出す</h3>
+<ol class="steps">
+  <li><b>必要ならカテゴリを追加する</b>（<a href="#s4-6">4.6</a>）</li>
+  <li><b>商品を登録する</b>（<a href="#s4-4">4.4</a>）<br>
+    このとき <span class="ui">ショップに公開する</span> のチェックを<strong>外して</strong>おくと、
+    準備中の商品が購入者に見えません。</li>
+  <li><b>初期在庫を入力して保存する</b><br>
+    新規登録時のみ「初期在庫数」を入力でき、入庫として記録されます。</li>
+  <li><b>内容を確認する</b><br>
+    一度公開して <span class="ui">店頭表示を確認 ↗</span> で見え方を確認し、必要なら再び非公開に戻します。</li>
+  <li><b>販売開始日に公開する</b><br>
+    商品一覧の <span class="ui">公開に</span> をクリックします。</li>
+  <li><b>目立たせたい場合はおすすめに設定する</b><br>
+    編集画面で <span class="ui">トップページの「おすすめ商品」に表示する</span> にチェックを入れます。</li>
+</ol>
+
+<h3>5.3 商品が入荷したとき</h3>
+<ol class="steps">
+  <li><b>ダッシュボードの「在庫が少ない商品」または <span class="menu">商品一覧</span> から対象商品を開く</b></li>
+  <li><b>右側「在庫の入出庫」で種別 <span class="ui">入庫</span> を選ぶ</b></li>
+  <li><b>入荷数とメモ（仕入先など）を入力し <span class="ui">在庫を更新</span> をクリックする</b></li>
+  <li><b>在庫切れで非公開にしていた場合は、公開に戻す</b></li>
+</ol>
+
+<h3>5.4 キャンセルの依頼を受けたとき</h3>
+<ol class="steps">
+  <li><b><span class="menu">受注一覧</span> で注文番号を検索して受注詳細を開く</b></li>
+  <li><b>現在のステータスを確認する</b>
+    <ul>
+      <li><span class="badge b-ship">出荷済</span> 以降の場合は、キャンセルではなく返品対応になります（5.5 へ）</li>
+    </ul>
+  </li>
+  <li><b>「ステータスの変更」で <span class="ui">キャンセル</span> を選ぶ</b></li>
+  <li><b>備考に理由を入力する</b><br>
+    例：「お客様都合（9/9 電話受付）」</li>
+  <li><b><span class="ui">ステータスを変更</span> をクリックする</b><br>
+    在庫・ポイント・クーポンが自動で元に戻ります。手作業での調整は不要です。<br>
+    決済も同時に清算され、<strong>与信済なら取消、売上確定済なら全額返金</strong>が行われます。
+    取消・返金に失敗した場合はキャンセル自体を行わず、理由を表示します。</li>
+  <li><b>在庫が戻ったことを確認する</b><br>
+    商品編集画面の在庫履歴に「注文 ◯◯ のキャンセルによる戻し」が記録されます。</li>
+</ol>
+
+<h3>5.5 出荷後の返品・返金を受けたとき</h3>
+<ol class="steps">
+  <li><b>受注詳細を開き、「ステータスの変更」で <span class="ui">返金済</span> を選ぶ</b></li>
+  <li><b>備考に理由と対応内容を入力する</b><br>
+    例：「初期不良のため返品・返金（9/12 銀行振込）」</li>
+  <li><b><span class="ui">ステータスを変更</span> をクリックする</b><br>
+    在庫・ポイント・クーポンはキャンセルと同様に戻ります。</li>
+  <li><b>返品された商品が再販できない場合は、在庫を減らす</b><br>
+    商品編集画面の「在庫の入出庫」で種別 <span class="ui">棚卸調整</span>、増減数にマイナス値、
+    メモに「返品品の廃棄」などを入力します。</li>
+</ol>
+<div class="note">
+本システムは返金を注文単位で扱います。明細ごとの一部返金には対応していないため、
+一部返品の場合は備考と管理メモに実際の金額を記録して運用してください。
+</div>
+
+<h3>5.6 月末の締め作業</h3>
+<ol class="steps">
+  <li><b><span class="menu">売上レポート</span> で対象月の期間を指定して <span class="ui">集計する</span></b><br>
+    例：<code>2026-09-01</code> 〜 <code>2026-09-30</code></li>
+  <li><b>売上合計・件数・客単価を記録する</b></li>
+  <li><b>商品別・カテゴリ別の構成を確認する</b></li>
+  <li><b><span class="ui">この期間を CSV 出力</span> をクリックして明細を保存する</b></li>
+  <li><b>未処理の注文が残っていないか確認する</b><br>
+    <span class="menu">受注一覧</span> でステータス <span class="ui">受付</span> を選び、
+    長期間放置されている注文がないか点検します。</li>
+  <li><b>在庫を点検する</b><br>
+    ダッシュボードの「在庫が少ない商品」を確認し、必要に応じて発注・棚卸調整を行います。</li>
+</ol>
+
+<!-- ============================================ -->
+<h2 id="s6">6. こんなときは</h2>
+
+<h3>6.1 起動できない</h3>
+<table>
+  <thead><tr><th style="width:34%">症状</th><th>原因と対処</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>「dotnet コマンドが見つかりません」</td>
+      <td>.NET 10 SDK が未インストールです。インストール後、コマンドプロンプトで <code>dotnet --version</code> が
+          <code>10.x</code> を返すことを確認してください。</td>
+    </tr>
+    <tr>
+      <td>「sqllocaldb コマンドが見つかりません」</td>
+      <td>SQL Server Express LocalDB が未インストールです。インストール後、
+          <code>sqllocaldb versions</code> でバージョンが表示されることを確認してください。</td>
+    </tr>
+    <tr>
+      <td>黒いウィンドウがすぐ閉じる／エラーで終了する</td>
+      <td>ウィンドウのメッセージを確認してください。よくある原因は
+          <strong>ポート 5280 が使用中</strong>（別のアプリが起動している）です。
+          既に起動済みのウィンドウがないか確認してください。</td>
+    </tr>
+    <tr>
+      <td>ブラウザに「このサイトにアクセスできません」</td>
+      <td>まだ起動処理の途中です。黒いウィンドウに
+          <code>Now listening on: http://localhost:5280</code> が出るまで待ってから再読み込みしてください。</td>
+    </tr>
+    <tr>
+      <td>「接続文字列 'EcShop' が設定されていません」</td>
+      <td><code>src\EcShop.Web\appsettings.json</code> が壊れています。
+          <code>ConnectionStrings.EcShop</code> の値と、区切り文字（<code>\\</code> が 2 個）を確認してください。</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>6.2 データベース関連</h3>
+<table>
+  <thead><tr><th style="width:34%">症状</th><th>原因と対処</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>商品が 1 件も表示されない</td>
+      <td>初期データの投入前です。いったんアプリを停止し、<code>start.cmd</code> で起動し直してください。
+          それでも表示されない場合は <code>reset-database.cmd</code> → <code>start.cmd</code> の順に実行します。</td>
+    </tr>
+    <tr>
+      <td><code>reset-database.cmd</code> で「削除に失敗しました」</td>
+      <td>アプリが起動中でデータベースを掴んでいます。先にアプリを停止してから実行してください。</td>
+    </tr>
+    <tr>
+      <td>他の案件のデータベースに影響しないか心配</td>
+      <td>本システムは <code>(localdb)\EcShop</code> という専用インスタンスにのみ接続します。
+          確認するには、コマンドプロンプトで次を実行してください。<br>
+          <code>sqlcmd -S ".\SQLEXPRESS" -E -C -Q "SELECT name FROM sys.databases"</code><br>
+          この一覧に <code>EcShopDb</code> が出てこなければ、既存インスタンスは使われていません。</td>
+    </tr>
+    <tr>
+      <td>データベースの中身を直接見たい</td>
+      <td><code>sqlcmd -S "(localdb)\EcShop" -d EcShopDb -E -C -Q "SELECT TOP 10 OrderNo, Status, GrandTotal FROM Orders ORDER BY Id DESC"</code>
+          のように実行します。SQL Server Management Studio から接続する場合もサーバー名は
+          <code>(localdb)\EcShop</code> です。</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>6.3 操作中に出るメッセージ</h3>
+<table>
+  <thead><tr><th style="width:40%">メッセージ</th><th>意味と対処</th></tr></thead>
+  <tbody>
+    <tr><td>「◯◯の在庫は残り N 個です。」</td><td>カート投入時に在庫を超えています。数量を減らしてください。</td></tr>
+    <tr><td>「◯◯は 1 回のご注文につき N 個までです。」</td><td>商品ごとの購入上限を超えています。上限は管理画面の商品編集で変更できます。</td></tr>
+    <tr><td>「◯◯の在庫が不足しています。数量をご確認ください。」</td><td>注文確定の直前に在庫が減っていました。注文は成立していません。カートの数量を調整してください。</td></tr>
+    <tr><td>「クーポンコードが見つかりません。」</td><td>コードの誤り、または停止中のクーポンです。大文字・小文字は区別しません。</td></tr>
+    <tr><td>「このクーポンは有効期限が切れています。」</td><td>有効期間外です。管理画面で期間を確認してください。</td></tr>
+    <tr><td>「このクーポンは既に利用済みです。」</td><td>1 会員あたりの利用回数の上限に達しています。</td></tr>
+    <tr><td>「このクーポンは税抜 N 円以上のご注文で利用できます。」</td><td>最低注文金額に達していません。判定は<strong>税抜</strong>の商品合計です。</td></tr>
+    <tr><td>「この注文は既に出荷手続きに入っているためキャンセルできません。」</td><td>出荷済以降はキャンセルできません。管理者にご連絡ください（返金対応になります）。</td></tr>
+    <tr><td>「「◯◯」から「△△」へは変更できません。」</td><td>許可されていないステータス遷移です。<a href="#s4-3">4.3</a> の遷移表を確認してください。</td></tr>
+    <tr><td>「在庫がマイナスになります（現在 N 個）。」</td><td>在庫調整の減算が多すぎます。増減数を見直してください。</td></tr>
+    <tr><td>「このカテゴリには商品が登録されているため削除できません。」</td><td>先に商品のカテゴリを変更するか、非公開にしてください。</td></tr>
+    <tr><td>「同じ商品コードが既に登録されています。」</td><td>商品コードは重複できません。別のコードを指定してください。</td></tr>
+    <tr><td>「このメールアドレスは既に登録されています。」</td><td>登録済みです。ログイン画面からお進みください。</td></tr>
+    <tr><td>「カード会社によりお取引が承認されませんでした。」</td><td>カードが拒否されました。ご注文は成立せず、在庫とカートは元に戻ります。別のカードでお試しください。</td></tr>
+    <tr><td>「残高不足のためお取引が承認されませんでした。」</td><td>利用可能枠が不足しています。別のお支払い方法をご検討ください。</td></tr>
+    <tr><td>「カード番号が正しくありません。」</td><td>桁数または検査数字が合っていません。番号を確認してください。</td></tr>
+    <tr><td>「カードの有効期限が切れています。」</td><td>有効期限が過去の日付です。</td></tr>
+    <tr><td>「セキュリティコードが正しくありません。」</td><td>桁数が違います。一般的なカードは 3 桁、AMEX は 4 桁です。</td></tr>
+    <tr><td>「本人認証に失敗したため、お支払いを完了できませんでした。」</td><td>3-D セキュアの認証が通りませんでした。ご注文は取り消され、カートの中身は残ります。</td></tr>
+    <tr><td>「売上を確定できる状態ではありません（現在: ○○）。」</td><td>与信済の決済にのみ売上確定できます。状態を確認してください。</td></tr>
+    <tr><td>「返金可能額を超えています（返金可能額 N 円）。」</td><td>返金額を減らしてください。返金可能額は「売上確定額 − 返金済額」です。</td></tr>
+    <tr><td>「決済の取消・返金に失敗したため、キャンセルできませんでした。」</td><td>決済代行会社側で取消・返金ができませんでした。決済の状態を確認し、解消してからキャンセルしてください。</td></tr>
+    <tr><td>「入金通知の送信に失敗しました。」</td><td>アプリの URL に到達できませんでした。起動中であることを確認してください。</td></tr>
+  </tbody>
+</table>
+
+<h3>6.4 表示・動作の確認</h3>
+<table>
+  <thead><tr><th style="width:34%">症状</th><th>原因と対処</th></tr></thead>
+  <tbody>
+    <tr><td>商品の画像がすべて似た模様になっている</td><td>仕様です。画像 URL が未設定の商品は、商品名とカテゴリから自動生成した画像を表示します。実際の画像を使う場合は、商品編集画面の「画像 URL」に指定してください。</td></tr>
+    <tr><td>ログインしていたのにログアウトされた</td><td>会員が無効化された、またはデータベースを初期化した場合に起こります。再度ログインしてください。</td></tr>
+    <tr><td>カートの中身が消えた</td><td>ブラウザの Cookie を削除すると、未ログインのカートは失われます。ログインしていれば、カートは会員に紐づいて保持されます。</td></tr>
+    <tr><td>注文手続きで金額が変わらない</td><td>クーポンとポイントを入力した後は <span class="ui">入力内容で金額を再計算する</span> をクリックしてください。配送方法・支払方法の変更は自動で反映されます。</td></tr>
+    <tr><td>レビューを書いたのに表示されない</td><td>既定では管理者の承認後に公開されます。<span class="menu">レビュー</span> の <span class="ui">承認待ち</span> から公開してください。</td></tr>
+    <tr><td>売上レポートの合計と商品別の合計が合わない</td><td>仕様です。日別売上は請求金額（税込・送料込）、商品別・カテゴリ別は商品の税抜金額で集計しています。</td></tr>
+    <tr><td>管理画面に <span class="menu">サイト設定</span> が出てこない</td><td>運用担当（<code>staff</code>）でログインしています。<code>admin</code> でログインし直してください。</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================ -->
+<h2 id="s7">7. 付録</h2>
+
+<h3 id="s7-1">7.1 検証用アカウント一覧</h3>
+<table>
+  <thead><tr><th style="width:16%">区分</th><th style="width:26%">ID</th><th style="width:20%">パスワード</th><th>初期状態</th></tr></thead>
+  <tbody>
+    <tr><td>会員</td><td><code>taro@example.com</code></td><td><code>Passw0rd!</code></td><td>ポイント 1,200・お届け先 2 件（自宅／勤務先）・注文履歴あり</td></tr>
+    <tr><td>会員</td><td><code>hanako@example.com</code></td><td><code>Passw0rd!</code></td><td>ポイント 350・お届け先 1 件・注文履歴あり</td></tr>
+    <tr><td>会員</td><td><code>kenji@example.com</code></td><td><code>Passw0rd!</code></td><td>ポイント 0・お届け先 1 件・注文履歴あり</td></tr>
+    <tr><td>管理者</td><td><code>admin</code></td><td><code>Admin#12345</code></td><td>Administrator（全機能）</td></tr>
+    <tr><td>運用担当</td><td><code>staff</code></td><td><code>Staff#12345</code></td><td>Staff（サイト設定・ポイント調整は不可）</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s7-2">7.2 主な URL</h3>
+<div class="cols2">
+<table>
+  <thead><tr><th colspan="2">ショップ</th></tr><tr><th style="width:44%">画面</th><th>URL</th></tr></thead>
+  <tbody>
+    <tr><td>トップ</td><td><code>/</code></td></tr>
+    <tr><td>商品一覧</td><td><code>/products</code></td></tr>
+    <tr><td>買い物かご</td><td><code>/cart</code></td></tr>
+    <tr><td>注文手続き</td><td><code>/checkout</code></td></tr>
+    <tr><td>ログイン</td><td><code>/account/login</code></td></tr>
+    <tr><td>会員登録</td><td><code>/account/register</code></td></tr>
+    <tr><td>マイページ</td><td><code>/account</code></td></tr>
+    <tr><td>注文履歴</td><td><code>/account/orders</code></td></tr>
+    <tr><td>ご利用ガイド</td><td><code>/home/guide</code></td></tr>
+    <tr><td>お問い合わせ</td><td><code>/home/contact</code></td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th colspan="2">管理画面</th></tr><tr><th style="width:44%">画面</th><th>URL</th></tr></thead>
+  <tbody>
+    <tr><td>ログイン</td><td><code>/admin/auth/login</code></td></tr>
+    <tr><td>ダッシュボード</td><td><code>/admin</code></td></tr>
+    <tr><td>受注一覧</td><td><code>/admin/orders</code></td></tr>
+    <tr><td>商品一覧</td><td><code>/admin/products</code></td></tr>
+    <tr><td>カテゴリ</td><td><code>/admin/categories</code></td></tr>
+    <tr><td>会員一覧</td><td><code>/admin/customers</code></td></tr>
+    <tr><td>クーポン</td><td><code>/admin/coupons</code></td></tr>
+    <tr><td>レビュー</td><td><code>/admin/reviews</code></td></tr>
+    <tr><td>お問い合わせ</td><td><code>/admin/inquiries</code></td></tr>
+    <tr><td>売上レポート</td><td><code>/admin/reports</code></td></tr>
+    <tr><td>決済一覧</td><td><code>/admin/payments</code></td></tr>
+    <tr><td>決済通知ログ</td><td><code>/admin/payments/webhooks</code></td></tr>
+    <tr><td>サイト設定</td><td><code>/admin/settings</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3 id="s7-3">7.3 マスタの初期値</h3>
+<div class="cols2">
+<table>
+  <thead><tr><th colspan="4">配送方法</th></tr>
+    <tr><th style="width:28%">名称</th><th class="num" style="width:20%">送料</th><th class="num" style="width:28%">送料無料</th><th class="num">目安</th></tr></thead>
+  <tbody>
+    <tr><td>通常配送</td><td class="num">660 円</td><td class="num">税込 10,000 円以上</td><td class="num">約 3 日</td></tr>
+    <tr><td>お急ぎ便</td><td class="num">1,100 円</td><td class="num">―</td><td class="num">約 1 日</td></tr>
+    <tr><td>クール便</td><td class="num">1,320 円</td><td class="num">―</td><td class="num">約 2 日</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th colspan="3">支払方法</th></tr>
+    <tr><th style="width:40%">名称</th><th class="num" style="width:20%">手数料</th><th>決済</th></tr></thead>
+  <tbody>
+    <tr><td>クレジットカード</td><td class="num">0 円</td><td>オンライン</td></tr>
+    <tr><td>銀行振込（前払い）</td><td class="num">0 円</td><td>オフライン</td></tr>
+    <tr><td>代金引換</td><td class="num">330 円</td><td>オフライン</td></tr>
+    <tr><td>コンビニ払い</td><td class="num">220 円</td><td>オンライン</td></tr>
+  </tbody>
+</table>
+</div>
+<table>
+  <thead><tr><th style="width:20%">クーポンコード</th><th style="width:28%">内容</th><th>条件</th></tr></thead>
+  <tbody>
+    <tr><td><code>WELCOME500</code></td><td>500 円割引</td><td>税抜 3,000 円以上／1 会員 1 回</td></tr>
+    <tr><td><code>SPRING10</code></td><td>10% OFF（上限 3,000 円）</td><td>税抜 10,000 円以上／全体 200 回・1 会員 2 回</td></tr>
+    <tr><td><code>EXPIRED1000</code></td><td>1,000 円割引</td><td>期限切れ。エラー表示の確認用</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s7-4">7.4 受注 CSV の列</h3>
+<p class="small">明細 1 行につき 1 レコード。文字コードは UTF-8（BOM 付き）。</p>
+<div class="tblwrap">
+<table>
+  <thead><tr><th class="c" style="width:8%">列</th><th style="width:26%">項目名</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td class="c">1</td><td>注文番号</td><td>yyyyMMdd-連番</td></tr>
+    <tr><td class="c">2</td><td>注文日時</td><td>yyyy/MM/dd HH:mm</td></tr>
+    <tr><td class="c">3</td><td>ステータス</td><td>受付／入金確認済／出荷準備中／出荷済／完了／キャンセル／返金済</td></tr>
+    <tr><td class="c">4</td><td>会員メール</td><td>注文者のメールアドレス</td></tr>
+    <tr><td class="c">5</td><td>お届け先氏名</td><td>―</td></tr>
+    <tr><td class="c">6</td><td>お届け先住所</td><td>郵便番号を含む 1 行表記</td></tr>
+    <tr><td class="c">7</td><td>配送方法</td><td>確定時の名称</td></tr>
+    <tr><td class="c">8</td><td>支払方法</td><td>確定時の名称</td></tr>
+    <tr><td class="c">9</td><td>商品計(税抜)</td><td rowspan="7">注文単位の金額。同じ注文の各行に同じ値が入ります</td></tr>
+    <tr><td class="c">10</td><td>クーポン割引</td></tr>
+    <tr><td class="c">11</td><td>消費税</td></tr>
+    <tr><td class="c">12</td><td>送料</td></tr>
+    <tr><td class="c">13</td><td>手数料</td></tr>
+    <tr><td class="c">14</td><td>利用ポイント</td></tr>
+    <tr><td class="c">15</td><td>請求金額</td></tr>
+    <tr><td class="c">16</td><td>商品コード</td><td rowspan="5">明細単位の値</td></tr>
+    <tr><td class="c">17</td><td>商品名</td></tr>
+    <tr><td class="c">18</td><td>単価</td></tr>
+    <tr><td class="c">19</td><td>数量</td></tr>
+    <tr><td class="c">20</td><td>明細金額</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3 id="s7-5">7.5 ファイル一覧</h3>
+<table>
+  <thead><tr><th style="width:30%">ファイル</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td><code>start.cmd</code></td><td>アプリの起動。ブラウザも自動で開く</td></tr>
+    <tr><td><code>setup-database.cmd</code></td><td>専用インスタンスの作成とスキーマ適用（初回のみ・省略可）</td></tr>
+    <tr><td><code>reset-database.cmd</code></td><td>データベースを削除し、次回起動時に初期状態へ戻す</td></tr>
+    <tr><td><code>run-tests.cmd</code></td><td>自動テスト 75 件の実行</td></tr>
+    <tr><td><code>README.md</code></td><td>起動手順と機能の要約</td></tr>
+    <tr><td><code>docs\設計書.html</code></td><td>システム設計書</td></tr>
+    <tr><td><code>docs\操作手順書.html</code></td><td>本書</td></tr>
+    <tr><td><code>db\01_schema.sql</code></td><td>スキーマ作成スクリプト</td></tr>
+    <tr><td><code>src\EcShop.Web\appsettings.json</code></td><td>接続文字列などの設定</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s7-6">7.6 改訂履歴</h3>
+<table>
+  <thead><tr><th style="width:12%">版</th><th style="width:22%">日付</th><th style="width:20%">作成・改訂</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td>1.0</td><td>2026 年 9 月 9 日</td><td>初版作成</td><td>実装済みシステムに基づき全体を記述</td></tr>
+    <tr><td>1.1</td><td>2026 年 9 月 10 日</td><td>決済連携の追加</td><td>3.9「お支払い方法ごとの流れ」と 4.13「決済の管理」を新設。業務シナリオ・メッセージ一覧・付録に決済の記述を追加</td></tr>
+  </tbody>
+</table>
+
+<footer class="doc">
+EC Web Shop 操作手順書　第 1.0 版　—　本システムはローカル環境での動作検証を目的としたサンプルであり、
+実際の決済・出荷・メール送信は行われません。掲載されている商品・価格・レビュー・会員はすべて架空のデータです。
+</footer>
+
+</main>
+</div>
+</body>
+</html>

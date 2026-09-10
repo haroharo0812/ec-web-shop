@@ -1,0 +1,150 @@
+@model List<EcShop.Core.Services.DailySales>
+@{
+    var from = (DateTime)(ViewBag.From ?? DateTime.Today.AddDays(-29));
+    var to = (DateTime)(ViewBag.To ?? DateTime.Today);
+    var productSales = ViewBag.ProductSales as List<EcShop.Core.Services.ProductSales> ?? [];
+    var categorySales = ViewBag.CategorySales as List<EcShop.Core.Services.CategorySales> ?? [];
+
+    var totalAmount = Model.Sum(d => d.Amount);
+    var totalOrders = Model.Sum(d => d.OrderCount);
+    var maxAmount = Model.Count == 0 ? 1m : Math.Max(1m, Model.Max(d => d.Amount));
+    var days = Math.Max(1, (to.Date - from.Date).Days + 1);
+    var categoryTotal = categorySales.Sum(c => c.Amount);
+}
+
+<div class="page-head">
+    <div>
+        <h1>売上レポート</h1>
+        <p class="lead small">@from.ToString("yyyy年M月d日") 〜 @to.ToString("yyyy年M月d日")（@days 日間）／ キャンセル・返金を除く</p>
+    </div>
+    <a class="btn btn-outline"
+       asp-area="Admin" asp-controller="Orders" asp-action="ExportCsv"
+       asp-route-from="@from.ToString("yyyy-MM-dd")" asp-route-to="@to.ToString("yyyy-MM-dd")">この期間を CSV 出力</a>
+</div>
+
+<div class="filter-bar">
+    <form asp-area="Admin" asp-controller="Reports" asp-action="Index" method="get">
+        <div class="form-row">
+            <label for="from">開始日</label>
+            <input type="date" id="from" name="from" value="@from.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="form-row">
+            <label for="to">終了日</label>
+            <input type="date" id="to" name="to" value="@to.ToString("yyyy-MM-dd")" />
+        </div>
+        <button type="submit" class="btn btn-primary">集計する</button>
+    </form>
+</div>
+
+<div class="stat-grid mb-3">
+    <div class="stat">
+        <div class="label">売上合計</div>
+        <div class="value">￥@totalAmount.ToString("N0")</div>
+        <div class="sub">@days 日間の合計</div>
+    </div>
+    <div class="stat">
+        <div class="label">受注件数</div>
+        <div class="value">@totalOrders</div>
+        <div class="sub">1 日あたり @((totalOrders / (double)days).ToString("0.0")) 件</div>
+    </div>
+    <div class="stat">
+        <div class="label">平均客単価</div>
+        <div class="value">￥@((totalOrders == 0 ? 0m : totalAmount / totalOrders).ToString("N0"))</div>
+        <div class="sub">売上合計 ÷ 受注件数</div>
+    </div>
+    <div class="stat">
+        <div class="label">日次平均売上</div>
+        <div class="value">￥@((totalAmount / days).ToString("N0"))</div>
+        <div class="sub">売上合計 ÷ 日数</div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-head"><h2>日別売上</h2></div>
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <p class="muted mb-0">この期間に売上はありません。</p>
+        }
+        else
+        {
+            <div class="bar-chart">
+                @foreach (var d in Model)
+                {
+                    var h = (double)(d.Amount / maxAmount) * 100;
+                    <div class="bar" style="height:@(h.ToString("0.#"))%;"
+                         title="@d.Date.ToString("M/d")：￥@d.Amount.ToString("N0")（@d.OrderCount 件）"></div>
+                }
+            </div>
+            <div class="bar-labels">
+                @foreach (var d in Model)
+                {
+                    <span>@(Model.Count > 20 ? (d.Date.Day == 1 || d.Date.Day % 5 == 0 ? d.Date.ToString("M/d") : "") : d.Date.ToString("M/d"))</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;">
+    <div class="card">
+        <div class="card-head"><h2>商品別売上（上位 20 件・税抜）</h2></div>
+        @if (productSales.Count == 0)
+        {
+            <div class="table-empty">データがありません。</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr><th class="center">順位</th><th>商品コード</th><th>商品名</th><th class="num">販売数</th><th class="num">売上（税抜）</th></tr>
+                    </thead>
+                    <tbody>
+                    @{ var rank = 1; }
+                    @foreach (var p in productSales)
+                    {
+                        <tr>
+                            <td class="center">@(rank++)</td>
+                            <td class="small nowrap">@p.ProductCode</td>
+                            <td><a asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.ProductId">@p.ProductName</a></td>
+                            <td class="num">@p.Quantity</td>
+                            <td class="num">@p.Amount.ToString("N0") 円</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h2>カテゴリ別売上（税抜）</h2></div>
+        @if (categorySales.Count == 0)
+        {
+            <div class="table-empty">データがありません。</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr><th>カテゴリ</th><th class="num">販売数</th><th class="num">売上</th><th class="num">構成比</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var c in categorySales)
+                    {
+                        var share = categoryTotal == 0 ? 0m : c.Amount / categoryTotal * 100;
+                        <tr>
+                            <td>@c.CategoryName</td>
+                            <td class="num">@c.Quantity</td>
+                            <td class="num">@c.Amount.ToString("N0") 円</td>
+                            <td class="num">@share.ToString("0.0")%</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

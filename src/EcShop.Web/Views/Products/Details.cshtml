@@ -1,0 +1,223 @@
+@model ProductDetailViewModel
+@{
+    var p = Model.Product;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var isSale = p.ListPrice is { } lp && lp > p.UnitPrice;
+    var maxQty = Math.Min(p.MaxOrderQty, Math.Max(p.StockQty, 0));
+    var earn = (int)Math.Floor(p.UnitPrice * Model.PointEarnRate);
+}
+
+<div class="container">
+    <ol class="breadcrumb">
+        <li><a asp-controller="Home" asp-action="Index">トップ</a></li>
+        @if (Model.ParentCategory is { } parent)
+        {
+            <li><a asp-action="Index" asp-route-categoryId="@parent.Id">@parent.Name</a></li>
+        }
+        @if (p.Category is not null)
+        {
+            <li><a asp-action="Index" asp-route-categoryId="@p.CategoryId">@p.Category.Name</a></li>
+        }
+        <li>@p.Name</li>
+    </ol>
+
+    <div class="detail-grid">
+        <div>
+            <div class="detail-image">
+                <img src="@Url.Action("Product", "Image", new { id = p.Id })" alt="@p.Name" />
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-head"><h2>商品説明</h2></div>
+                <div class="card-body desc-body">@p.Description</div>
+            </div>
+
+            <div class="card mt-3" id="reviews">
+                <div class="card-head">
+                    <h2>カスタマーレビュー（@Model.ReviewCount 件）</h2>
+                    @if (Model.ReviewCount > 0)
+                    {
+                        <span class="rating-line">
+                            <partial name="_Stars" model="Model.AverageRating" />
+                            <strong>@Model.AverageRating.ToString("0.0")</strong>
+                        </span>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.Reviews.Count == 0)
+                    {
+                        <p class="muted mb-0">まだレビューはありません。</p>
+                    }
+                    else
+                    {
+                        foreach (var r in Model.Reviews)
+                        {
+                            <div class="mb-3" style="padding-bottom:14px;border-bottom:1px solid var(--line);">
+                                <div class="flex items-center gap-1 mb-1">
+                                    <partial name="_Stars" model="@((double)r.Rating)" />
+                                    <strong>@r.Title</strong>
+                                </div>
+                                <div class="small faint mb-1">@(r.Customer?.Name ?? "会員") さん ／ @r.CreatedAt.ToString("yyyy年M月d日")</div>
+                                <div>@r.Body</div>
+                            </div>
+                        }
+                    }
+
+                    @if (Model.CanReview)
+                    {
+                        <hr class="divider" />
+                        <h3>この商品のレビューを書く</h3>
+                        <form asp-action="Review" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ProductId" value="@p.Id" />
+                            <div class="form-grid">
+                                <div class="form-row">
+                                    <label for="Rating">評価<span class="req">*</span></label>
+                                    <select id="Rating" name="Rating" required>
+                                        <option value="5">★★★★★ とても良い</option>
+                                        <option value="4">★★★★☆ 良い</option>
+                                        <option value="3">★★★☆☆ ふつう</option>
+                                        <option value="2">★★☆☆☆ いまひとつ</option>
+                                        <option value="1">★☆☆☆☆ 良くない</option>
+                                    </select>
+                                </div>
+                                <div class="form-row">
+                                    <label for="Title">タイトル<span class="req">*</span></label>
+                                    <input type="text" id="Title" name="Title" maxlength="80" required />
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <label for="Body">レビュー内容<span class="req">*</span></label>
+                                <textarea id="Body" name="Body" maxlength="1000" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">レビューを投稿する</button>
+                        </form>
+                    }
+                    else if (Model.IsLoggedIn)
+                    {
+                        <p class="small faint mb-0 mt-2">レビューはご購入いただいた商品に、お一人さま 1 件まで投稿いただけます。</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="small faint">@(p.Maker ?? "")</div>
+            <h1 class="mb-1">@p.Name</h1>
+
+            @if (Model.ReviewCount > 0)
+            {
+                <div class="rating-line mb-2">
+                    <partial name="_Stars" model="Model.AverageRating" />
+                    <a href="#reviews">@Model.AverageRating.ToString("0.0")（@Model.ReviewCount 件のレビュー）</a>
+                </div>
+            }
+
+            <p class="muted">@p.ShortDescription</p>
+
+            <div class="buy-box">
+                <div class="mb-1">
+                    @if (isSale)
+                    {
+                        <span class="price-list">@($"{Math.Floor(p.ListPrice!.Value * (1 + p.TaxRate)):N0}") 円</span>
+                        <span class="tag tag-sale">SALE</span>
+                    }
+                    @if (p.TaxRate <= 0.08m)
+                    {
+                        <span class="tag tag-reduced">軽減税率 8%</span>
+                    }
+                </div>
+                <div class="detail-price">￥@p.PriceIncludingTax.ToString("N0")<span class="tax" style="font-size:13px;font-weight:500;color:var(--ink-faint);">（税込）</span></div>
+                <div class="small faint mb-2">
+                    本体価格 @p.UnitPrice.ToString("N0") 円 ＋ 消費税 @((p.PriceIncludingTax - p.UnitPrice).ToString("N0")) 円
+                    ／ 獲得予定 @earn.ToString("N0") ポイント
+                </div>
+
+                @if (Model.FreeShippingThreshold > 0)
+                {
+                    <div class="alert alert-info small" style="padding:8px 12px;">
+                        通常配送は税込 @Model.FreeShippingThreshold.ToString("N0") 円以上のご注文で送料無料です。
+                    </div>
+                }
+
+                <div class="mb-2">
+                    @if (p.StockQty <= 0)
+                    {
+                        <span class="badge badge-cancelled">在庫切れ</span>
+                    }
+                    else if (p.IsLowStock)
+                    {
+                        <span class="badge badge-preparing">残りわずか（@p.StockQty 個）</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-completed">在庫あり</span>
+                    }
+                </div>
+
+                @if (p.StockQty > 0)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <div class="qty-row">
+                            <label for="quantity" class="mb-0">数量</label>
+                            <select id="quantity" name="quantity">
+                                @for (var i = 1; i <= maxQty; i++)
+                                {
+                                    <option value="@i">@i</option>
+                                }
+                            </select>
+                            <span class="small faint">1 回のご注文につき @p.MaxOrderQty 個まで</span>
+                        </div>
+                        <button type="submit" class="btn btn-accent btn-lg btn-block">カートに入れる</button>
+                    </form>
+                }
+                else
+                {
+                    <button class="btn btn-outline btn-lg btn-block" disabled>在庫切れ</button>
+                }
+
+                @if (Model.IsLoggedIn)
+                {
+                    <form asp-controller="Account" asp-action="ToggleFavorite" method="post" class="mt-1">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="btn btn-outline btn-block">
+                            @(Model.IsFavorite ? "♥ お気に入りから削除" : "♡ お気に入りに追加")
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-outline btn-block mt-1" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">
+                        ♡ お気に入りに追加（要ログイン）
+                    </a>
+                }
+            </div>
+
+            <table class="spec-table">
+                <tr><th>商品コード</th><td>@p.Code</td></tr>
+                <tr><th>メーカー</th><td>@(p.Maker ?? "―")</td></tr>
+                <tr><th>カテゴリ</th><td>@(p.Category?.Name ?? "―")</td></tr>
+                <tr><th>消費税率</th><td>@((p.TaxRate * 100).ToString("0.#"))%</td></tr>
+                <tr><th>在庫</th><td>@(p.StockQty > 0 ? $"{p.StockQty} 個" : "在庫切れ")</td></tr>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.Related.Count > 0)
+    {
+        <section class="section mt-3">
+            <div class="section-head"><h2>同じカテゴリの商品</h2></div>
+            <div class="grid grid-4">
+                @foreach (var rel in Model.Related)
+                {
+                    <partial name="_ProductCard" model="ProductCardViewModel.From(rel, returnUrl)" />
+                }
+            </div>
+        </section>
+    }
+</div>

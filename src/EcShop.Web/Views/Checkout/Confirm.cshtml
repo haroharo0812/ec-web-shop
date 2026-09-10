@@ -1,0 +1,211 @@
+@model CheckoutViewModel
+@{
+    var form = Model.Form;
+    var quote = Model.Quote;
+}
+
+<div class="container">
+    <ol class="steps">
+        <li class="done"><span class="no">1</span>お届け先・お支払い</li>
+        <li class="current"><span class="no">2</span>ご注文内容の確認</li>
+        <li><span class="no">3</span>完了</li>
+    </ol>
+
+    <div class="page-head">
+        <h1>ご注文内容の確認</h1>
+        <p class="lead small">内容をご確認のうえ、「この内容で注文する」を押してください。</p>
+    </div>
+
+    <div class="cart-layout">
+        <div>
+            <div class="card mb-3">
+                <div class="card-head"><h2>お届け先</h2></div>
+                <div class="card-body">
+                    <div class="strong">@form.ShipToName 様</div>
+                    <div>〒@form.ShipToPostalCode @form.ShipToPrefecture@form.ShipToCity@form.ShipToAddress1 @form.ShipToAddress2</div>
+                    @if (!string.IsNullOrWhiteSpace(form.ShipToPhone))
+                    {
+                        <div class="small faint">TEL @form.ShipToPhone</div>
+                    }
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-head"><h2>配送・お支払い</h2></div>
+                <div class="card-body">
+                    <table class="spec-table" style="margin:0;">
+                        <tr>
+                            <th>配送方法</th>
+                            <td>
+                                @(quote.Shipping?.Name ?? "―")
+                                @if (quote.Pricing.IsFreeShippingApplied)
+                                {
+                                    <span class="badge badge-completed">送料無料</span>
+                                }
+                            </td>
+                        </tr>
+                        <tr><th>希望お届け日</th><td>@(form.DesiredDeliveryDate?.ToString("yyyy年M月d日") ?? "指定なし（最短でお届け）")</td></tr>
+                        <tr><th>お支払い方法</th><td>@(quote.Payment?.Name ?? "―")</td></tr>
+                        @if (quote.Coupon is { } coupon)
+                        {
+                            <tr><th>クーポン</th><td>@coupon.Code（@coupon.Name）</td></tr>
+                        }
+                        @if (quote.Pricing.PointsUsed > 0)
+                        {
+                            <tr><th>ポイント利用</th><td>@quote.Pricing.PointsUsed.ToString("N0") ポイント</td></tr>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(form.CustomerNote))
+                        {
+                            <tr><th>備考</th><td>@form.CustomerNote</td></tr>
+                        }
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2>ご注文商品（@quote.Pricing.TotalQuantity 点）</h2></div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th>商品</th>
+                            <th class="num">単価（税込）</th>
+                            <th class="num">数量</th>
+                            <th class="num">小計（税込）</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var item in quote.Items)
+                        {
+                            var p = item.Product!;
+                            <tr>
+                                <td>
+                                    <div class="strong">@p.Name</div>
+                                    <div class="small faint">@p.Code @(p.TaxRate <= 0.08m ? "／ 軽減税率 8%" : "")</div>
+                                </td>
+                                <td class="num">@p.PriceIncludingTax.ToString("N0") 円</td>
+                                <td class="num">@item.Quantity</td>
+                                <td class="num">@(Math.Floor(p.UnitPrice * item.Quantity * (1 + p.TaxRate)).ToString("N0")) 円</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="sticky-summary">
+            <div class="card">
+                <div class="card-head"><h2>お支払い金額</h2></div>
+                <div class="card-body">
+                    <partial name="_PriceSummary" model="quote" />
+
+                    <form asp-action="Place" method="post" class="mt-2">
+                        @Html.AntiForgeryToken()
+
+                        @if (quote.Payment?.RequiresCardInput == true)
+                        {
+                            <div class="card-input">
+                                <h3>カード情報の入力</h3>
+                                <p class="small faint mb-2">
+                                    入力されたカード番号は決済代行会社へ送信するだけで、当サイトには保存しません。
+                                </p>
+
+                                <div class="form-row">
+                                    <label for="CardNumber">カード番号<span class="req">*</span></label>
+                                    <input type="text" id="CardNumber" name="CardNumber" inputmode="numeric"
+                                           autocomplete="cc-number" maxlength="25" required
+                                           placeholder="4242 4242 4242 4242" />
+                                </div>
+
+                                <div class="form-grid">
+                                    <div class="form-row">
+                                        <label for="CardExpiryMonth">有効期限<span class="req">*</span></label>
+                                        <div class="flex items-center gap-1">
+                                            <select id="CardExpiryMonth" name="CardExpiryMonth" required autocomplete="cc-exp-month">
+                                                <option value="">月</option>
+                                                @for (var m = 1; m <= 12; m++)
+                                                {
+                                                    <option value="@m" selected="@(form.CardExpiryMonth == m)">@m.ToString("D2")</option>
+                                                }
+                                            </select>
+                                            <span class="faint">/</span>
+                                            <select name="CardExpiryYear" required autocomplete="cc-exp-year">
+                                                <option value="">年</option>
+                                                @for (var y = DateTime.Today.Year; y <= DateTime.Today.Year + 10; y++)
+                                                {
+                                                    <option value="@y" selected="@(form.CardExpiryYear == y)">@y</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-row">
+                                        <label for="CardSecurityCode">セキュリティコード<span class="req">*</span></label>
+                                        <input type="text" id="CardSecurityCode" name="CardSecurityCode" inputmode="numeric"
+                                               autocomplete="cc-csc" maxlength="4" required placeholder="123" style="max-width:120px;" />
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <label for="CardHolderName">カード名義（ローマ字）</label>
+                                    <input type="text" id="CardHolderName" name="CardHolderName" maxlength="60"
+                                           autocomplete="cc-name" placeholder="TARO YAMADA" value="@form.CardHolderName" />
+                                </div>
+
+                                <details class="test-cards">
+                                    <summary>動作確認用のテストカード番号</summary>
+                                    <table class="data" style="font-size:11.5px;margin-top:8px;">
+                                        <thead><tr><th>カード番号</th><th>結果</th></tr></thead>
+                                        <tbody>
+                                        <tr><td><code>4242 4242 4242 4242</code></td><td>承認される</td></tr>
+                                        <tr><td><code>4000 0000 0000 3220</code></td><td>本人認証（3-D セキュア）へ進む</td></tr>
+                                        <tr><td><code>4000 0000 0000 0002</code></td><td>カード会社が拒否</td></tr>
+                                        <tr><td><code>4000 0000 0000 9995</code></td><td>残高不足</td></tr>
+                                        <tr><td><code>4000 0000 0000 0119</code></td><td>処理エラー</td></tr>
+                                        </tbody>
+                                    </table>
+                                    <p class="small faint mb-0">
+                                        有効期限は今日より後の日付、セキュリティコードは 3 桁の数字を入力してください。
+                                    </p>
+                                </details>
+                            </div>
+                        }
+                        else if (quote.Payment?.Type == PaymentType.ConvenienceStore)
+                        {
+                            <div class="alert alert-info small" style="padding:9px 12px;">
+                                ご注文後に払込票番号を発行します。お近くのコンビニでお支払いください。
+                            </div>
+                        }
+                        else if (quote.Payment?.Type == PaymentType.BankTransfer)
+                        {
+                            <div class="alert alert-info small" style="padding:9px 12px;">
+                                ご注文後に振込先をご案内します。ご入金の確認後に発送いたします。
+                            </div>
+                        }
+
+                        <input type="hidden" name="AddressId" value="@form.AddressId" />
+                        <input type="hidden" name="ShipToName" value="@form.ShipToName" />
+                        <input type="hidden" name="ShipToPhone" value="@form.ShipToPhone" />
+                        <input type="hidden" name="ShipToPostalCode" value="@form.ShipToPostalCode" />
+                        <input type="hidden" name="ShipToPrefecture" value="@form.ShipToPrefecture" />
+                        <input type="hidden" name="ShipToCity" value="@form.ShipToCity" />
+                        <input type="hidden" name="ShipToAddress1" value="@form.ShipToAddress1" />
+                        <input type="hidden" name="ShipToAddress2" value="@form.ShipToAddress2" />
+                        <input type="hidden" name="ShippingMethodId" value="@form.ShippingMethodId" />
+                        <input type="hidden" name="PaymentMethodId" value="@form.PaymentMethodId" />
+                        <input type="hidden" name="DesiredDeliveryDate" value="@(form.DesiredDeliveryDate?.ToString("yyyy-MM-dd"))" />
+                        <input type="hidden" name="CouponCode" value="@form.CouponCode" />
+                        <input type="hidden" name="PointsUsed" value="@quote.Pricing.PointsUsed" />
+                        <input type="hidden" name="CustomerNote" value="@form.CustomerNote" />
+                        <button type="submit" class="btn btn-accent btn-lg btn-block">この内容で注文する</button>
+                    </form>
+
+                    <p class="small faint mt-2 mb-0">
+                        このサイトは動作検証用のサンプルです。実際の決済・出荷は行われません。
+                    </p>
+                    <a class="btn btn-ghost btn-block mt-1" asp-action="Index">入力内容を修正する</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

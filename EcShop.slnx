@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EcShop.Core/EcShop.Core.csproj" />
+    <Project Path="src/EcShop.Web/EcShop.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EcShop.Tests/EcShop.Tests.csproj" />
+  </Folder>
+</Solution>

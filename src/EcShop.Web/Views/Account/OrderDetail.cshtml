@@ -1,0 +1,137 @@
+@model EcShop.Core.Entities.Order
+
+<div class="container">
+    <ol class="breadcrumb">
+        <li><a asp-action="Index">マイページ</a></li>
+        <li><a asp-action="Orders">注文履歴</a></li>
+        <li>@Model.OrderNo</li>
+    </ol>
+
+    <div class="page-head">
+        <div>
+            <h1>注文詳細 @Model.OrderNo</h1>
+            <p class="lead small">
+                <span class="badge @OrderWorkflow.BadgeClass(Model.Status)">@OrderWorkflow.DisplayName(Model.Status)</span>
+                ご注文日時：@Model.OrderedAt.ToString("yyyy年M月d日 HH:mm")
+            </p>
+        </div>
+        @if (Model.IsCancellable)
+        {
+            <form asp-action="CancelOrder" method="post" class="flex items-center gap-1">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="text" name="reason" placeholder="キャンセル理由（任意）" maxlength="200" style="width:220px;" />
+                <button type="submit" class="btn btn-danger nowrap"
+                        data-confirm="このご注文をキャンセルします。よろしいですか？">注文をキャンセル</button>
+            </form>
+        }
+    </div>
+
+    <div class="cart-layout">
+        <div>
+            <div class="card mb-3">
+                <div class="card-head"><h2>ご注文商品</h2></div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th>商品</th>
+                            <th class="num">単価（税抜）</th>
+                            <th class="center">税率</th>
+                            <th class="num">数量</th>
+                            <th class="num">小計（税抜）</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">@item.ProductName</a>
+                                    <div class="small faint">@item.ProductCode</div>
+                                </td>
+                                <td class="num">@item.UnitPrice.ToString("N0") 円</td>
+                                <td class="center">@((item.TaxRate * 100).ToString("0.#"))%</td>
+                                <td class="num">@item.Quantity</td>
+                                <td class="num">@item.LineAmountExcludingTax.ToString("N0") 円</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-head"><h2>お届け先・お支払い</h2></div>
+                <div class="card-body">
+                    <table class="spec-table" style="margin:0;">
+                        <tr><th>お届け先</th><td>@Model.ShipToName 様<br />@Model.ShipToFullAddress<br />@(string.IsNullOrEmpty(Model.ShipToPhone) ? "" : $"TEL {Model.ShipToPhone}")</td></tr>
+                        <tr><th>配送方法</th><td>@Model.ShippingMethodName</td></tr>
+                        <tr><th>希望お届け日</th><td>@(Model.DesiredDeliveryDate?.ToString("yyyy年M月d日") ?? "指定なし")</td></tr>
+                        @if (!string.IsNullOrEmpty(Model.TrackingNo))
+                        {
+                            <tr><th>お問い合わせ番号</th><td>@Model.TrackingNo</td></tr>
+                        }
+                        <tr><th>お支払い方法</th><td>@Model.PaymentMethodName</td></tr>
+                        @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+                        {
+                            <tr><th>備考</th><td>@Model.CustomerNote</td></tr>
+                        }
+                        @if (Model.CancelledAt is { } cancelledAt)
+                        {
+                            <tr><th>キャンセル</th><td>@cancelledAt.ToString("yyyy年M月d日 HH:mm")：@Model.CancelReason</td></tr>
+                        }
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2>ご注文の履歴</h2></div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr><th>日時</th><th>状態</th><th>備考</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var h in Model.Histories)
+                        {
+                            <tr>
+                                <td class="nowrap">@h.ChangedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                                <td>
+                                    @if (h.FromStatus is { } fromStatus)
+                                    {
+                                        <span class="faint small">@OrderWorkflow.DisplayName(fromStatus) →</span>
+                                    }
+                                    <span class="badge @OrderWorkflow.BadgeClass(h.ToStatus)">@OrderWorkflow.DisplayName(h.ToStatus)</span>
+                                </td>
+                                <td class="small">@h.Note</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="sticky-summary">
+            <div class="card mb-3">
+                <div class="card-head"><h2>お支払い金額</h2></div>
+                <div class="card-body">
+                    <partial name="_OrderAmounts" model="Model" />
+                </div>
+            </div>
+
+            @if (Model.Payment is { } payment)
+            {
+                <div class="card mb-3">
+                    <div class="card-head"><h2>お支払い状況</h2></div>
+                    <div class="card-body">
+                        <partial name="_PaymentStatus" model="payment" />
+                    </div>
+                </div>
+            }
+
+            <a class="btn btn-outline btn-block" asp-action="Orders">注文履歴に戻る</a>
+        </div>
+    </div>
+</div>

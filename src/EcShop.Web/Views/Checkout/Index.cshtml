@@ -1,0 +1,229 @@
+@model CheckoutViewModel
+@{
+    var form = Model.Form;
+    var quote = Model.Quote;
+    var maxPoints = Math.Min(Model.PointBalance, (int)Math.Max(0, quote.Pricing.TotalBeforePoints + quote.Pricing.PointsUsed));
+}
+
+<div class="container">
+    <ol class="steps">
+        <li class="current"><span class="no">1</span>お届け先・お支払い</li>
+        <li><span class="no">2</span>ご注文内容の確認</li>
+        <li><span class="no">3</span>完了</li>
+    </ol>
+
+    <div class="page-head">
+        <h1>注文手続き</h1>
+    </div>
+
+    @if (quote.Warnings.Count > 0)
+    {
+        <div class="alert alert-warn">
+            <strong>ご確認ください</strong>
+            <ul>
+                @foreach (var w in quote.Warnings.Distinct())
+                {
+                    <li>@w</li>
+                }
+            </ul>
+        </div>
+    }
+    @if (quote.CouponError is { } couponError)
+    {
+        <div class="alert alert-error">@couponError</div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-error">
+            <strong>入力内容をご確認ください</strong>
+            <ul>
+                @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@e.ErrorMessage</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form asp-action="Confirm" method="post">
+        @Html.AntiForgeryToken()
+        <div class="cart-layout">
+            <div>
+                <div class="card mb-3">
+                    <div class="card-head">
+                        <h2>お届け先</h2>
+                        <a class="small" asp-controller="Account" asp-action="Addresses">住所帳を管理</a>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.Addresses.Count > 0)
+                        {
+                            <div class="form-row">
+                                <label for="AddressId">登録済みのお届け先から選ぶ</label>
+                                <select id="AddressId" name="AddressId" data-recalc>
+                                    <option value="0">（下の入力欄に直接入力する）</option>
+                                    @foreach (var a in Model.Addresses)
+                                    {
+                                        <option value="@a.Id" selected="@(form.AddressId == a.Id)">
+                                            @a.Label：@a.RecipientName さん ／ @a.FullAddress
+                                        </option>
+                                    }
+                                </select>
+                                <p class="form-hint">選択すると、下の入力欄とお支払い金額に反映されます。</p>
+                            </div>
+                            <hr class="divider" />
+                        }
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <label for="ShipToName">お届け先氏名<span class="req">*</span></label>
+                                <input type="text" id="ShipToName" name="ShipToName" value="@form.ShipToName" maxlength="60" required />
+                            </div>
+                            <div class="form-row">
+                                <label for="ShipToPhone">電話番号</label>
+                                <input type="tel" id="ShipToPhone" name="ShipToPhone" value="@form.ShipToPhone" maxlength="20" />
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <label for="ShipToPostalCode">郵便番号（ハイフンなし）<span class="req">*</span></label>
+                                <input type="text" id="ShipToPostalCode" name="ShipToPostalCode" value="@form.ShipToPostalCode"
+                                       maxlength="8" data-postal required placeholder="1000005" />
+                            </div>
+                            <div class="form-row">
+                                <label for="ShipToPrefecture">都道府県<span class="req">*</span></label>
+                                <select id="ShipToPrefecture" name="ShipToPrefecture" required>
+                                    <option value="">選択してください</option>
+                                    @foreach (var pref in Prefectures.All)
+                                    {
+                                        <option value="@pref" selected="@(form.ShipToPrefecture == pref)">@pref</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <label for="ShipToCity">市区町村<span class="req">*</span></label>
+                            <input type="text" id="ShipToCity" name="ShipToCity" value="@form.ShipToCity" maxlength="60" required placeholder="千代田区" />
+                        </div>
+                        <div class="form-row">
+                            <label for="ShipToAddress1">番地<span class="req">*</span></label>
+                            <input type="text" id="ShipToAddress1" name="ShipToAddress1" value="@form.ShipToAddress1" maxlength="100" required placeholder="丸の内1-1-1" />
+                        </div>
+                        <div class="form-row">
+                            <label for="ShipToAddress2">建物名・部屋番号</label>
+                            <input type="text" id="ShipToAddress2" name="ShipToAddress2" value="@form.ShipToAddress2" maxlength="100" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-head"><h2>配送方法</h2></div>
+                    <div class="card-body">
+                        @foreach (var m in Model.ShippingMethods)
+                        {
+                            <label class="check">
+                                <input type="radio" name="ShippingMethodId" value="@m.Id" required
+                                       checked="@(form.ShippingMethodId == m.Id)" data-recalc />
+                                <span>
+                                    <strong>@m.Name</strong>
+                                    <span class="faint">／ @m.Fee.ToString("N0") 円</span>
+                                    @if (m.FreeShippingThreshold > 0)
+                                    {
+                                        <span class="tag tag-new">@m.FreeShippingThreshold.ToString("N0") 円以上で無料</span>
+                                    }
+                                    <br /><span class="small faint">@m.Description（お届け目安：約 @m.LeadDays 日）</span>
+                                </span>
+                            </label>
+                        }
+                        <div class="form-row mt-2" style="max-width:260px;">
+                            <label for="DesiredDeliveryDate">希望お届け日</label>
+                            <input type="date" id="DesiredDeliveryDate" name="DesiredDeliveryDate"
+                                   value="@(form.DesiredDeliveryDate?.ToString("yyyy-MM-dd"))"
+                                   min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
+                                   max="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")" />
+                            <p class="form-hint">指定しない場合は最短でお届けします。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-head"><h2>お支払い方法</h2></div>
+                    <div class="card-body">
+                        @foreach (var m in Model.PaymentMethods)
+                        {
+                            <label class="check">
+                                <input type="radio" name="PaymentMethodId" value="@m.Id" required checked="@(form.PaymentMethodId == m.Id)" data-recalc />
+                                <span>
+                                    <strong>@m.Name</strong>
+                                    @if (m.Fee > 0)
+                                    {
+                                        <span class="faint">／ 手数料 @m.Fee.ToString("N0") 円</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="faint">／ 手数料なし</span>
+                                    }
+                                    <br /><span class="small faint">@m.Description</span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-head"><h2>クーポン・ポイント</h2></div>
+                    <div class="card-body">
+                        <div class="form-grid">
+                            <div class="form-row">
+                                <label for="CouponCode">クーポンコード</label>
+                                <input type="text" id="CouponCode" name="CouponCode" value="@form.CouponCode" maxlength="30" placeholder="例）WELCOME500" />
+                            </div>
+                            <div class="form-row">
+                                <label for="PointsUsed">利用ポイント（保有 @Model.PointBalance.ToString("N0") pt）</label>
+                                <input type="number" id="PointsUsed" name="PointsUsed" value="@form.PointsUsed" min="0" max="@maxPoints" step="1" />
+                                <p class="form-hint">1 ポイント＝1 円としてお支払いに利用できます。</p>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label for="CustomerNote">備考（配送に関するご要望など）</label>
+                            <textarea id="CustomerNote" name="CustomerNote" maxlength="500" style="min-height:80px;">@form.CustomerNote</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-outline btn-sm" id="recalc-button"
+                                formaction="@Url.Action("Recalculate")" formnovalidate>入力内容で金額を再計算する</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sticky-summary">
+                <div class="card">
+                    <div class="card-head"><h2>ご注文内容</h2></div>
+                    <div class="card-body">
+                        @foreach (var item in quote.Items)
+                        {
+                            <div class="flex justify-between gap-1 small mb-1">
+                                <span>@item.Product!.Name<span class="faint"> × @item.Quantity</span></span>
+                                <span class="num nowrap">@(Math.Floor(item.Product.UnitPrice * item.Quantity * (1 + item.Product.TaxRate)).ToString("N0")) 円</span>
+                            </div>
+                        }
+                        <hr class="divider" />
+                        <partial name="_PriceSummary" model="quote" />
+                        <button type="submit" class="btn btn-accent btn-lg btn-block mt-2">確認画面へ進む</button>
+                        <a class="btn btn-ghost btn-block mt-1" asp-controller="Cart" asp-action="Index">カートに戻る</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // 配送方法・支払方法・お届け先を切り替えたら、その場で金額を計算し直す。
+        document.querySelectorAll("[data-recalc]").forEach(function (el) {
+            el.addEventListener("change", function () {
+                document.getElementById("recalc-button").click();
+            });
+        });
+    </script>
+}

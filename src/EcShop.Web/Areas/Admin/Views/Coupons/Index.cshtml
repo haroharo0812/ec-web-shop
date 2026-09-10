@@ -1,0 +1,85 @@
+@model List<EcShop.Core.Entities.Coupon>
+@{
+    var now = DateTime.Now;
+}
+
+<div class="page-head">
+    <div>
+        <h1>クーポン管理</h1>
+        <p class="lead small">@Model.Count 件</p>
+    </div>
+    <a class="btn btn-primary" asp-area="Admin" asp-controller="Coupons" asp-action="Edit">クーポンを追加</a>
+</div>
+
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <div class="table-empty">クーポンが登録されていません。</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>コード</th>
+                    <th>名称</th>
+                    <th>割引</th>
+                    <th class="num">最低注文額</th>
+                    <th>有効期間</th>
+                    <th class="num">利用実績</th>
+                    <th class="center">状態</th>
+                    <th class="center"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model)
+                {
+                    var expired = c.ValidTo < now;
+                    var notStarted = c.ValidFrom > now;
+                    <tr>
+                        <td><code>@c.Code</code></td>
+                        <td>@c.Name</td>
+                        <td class="small">
+                            @if (c.DiscountType == DiscountType.FixedAmount)
+                            {
+                                <text>@c.DiscountValue.ToString("N0") 円引き</text>
+                            }
+                            else
+                            {
+                                <text>@c.DiscountValue.ToString("0.#")% OFF</text>
+                                @if (c.MaxDiscountAmount > 0)
+                                {
+                                    <div class="faint">上限 @c.MaxDiscountAmount.ToString("N0") 円</div>
+                                }
+                            }
+                        </td>
+                        <td class="num">@c.MinOrderAmount.ToString("N0") 円</td>
+                        <td class="small nowrap">@c.ValidFrom.ToString("yyyy/MM/dd") 〜 @c.ValidTo.ToString("yyyy/MM/dd")</td>
+                        <td class="num">@c.UsedCount@(c.UsageLimit > 0 ? $" / {c.UsageLimit}" : "")</td>
+                        <td class="center">
+                            @if (!c.IsActive)
+                            {
+                                <span class="badge badge-off">停止</span>
+                            }
+                            else if (expired)
+                            {
+                                <span class="badge badge-cancelled">期限切れ</span>
+                            }
+                            else if (notStarted)
+                            {
+                                <span class="badge badge-pending">開始前</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-on">利用可</span>
+                            }
+                        </td>
+                        <td class="center"><a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="Coupons" asp-action="Edit" asp-route-id="@c.Id">編集</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

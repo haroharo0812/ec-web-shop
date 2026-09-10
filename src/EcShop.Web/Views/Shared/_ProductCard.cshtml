@@ -1,0 +1,62 @@
+@model EcShop.Web.ViewModels.ProductCardViewModel
+@{
+    var p = Model.Product;
+    var isNew = (DateTime.Now - p.CreatedAt).TotalDays <= 21;
+    var isSale = p.ListPrice is { } lp && lp > p.UnitPrice;
+}
+<article class="product-card">
+    <a class="thumb" asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">
+        <img src="@Url.Action("Product", "Image", new { id = p.Id })" alt="@p.Name" loading="lazy" />
+        <span class="thumb-flag">
+            @if (isSale)
+            {
+                <span class="tag tag-sale">SALE</span>
+            }
+            @if (isNew)
+            {
+                <span class="tag tag-new">NEW</span>
+            }
+            @if (p.TaxRate <= 0.08m)
+            {
+                <span class="tag tag-reduced">軽減税率</span>
+            }
+        </span>
+        @if (p.StockQty <= 0)
+        {
+            <span class="thumb-sold">在庫切れ</span>
+        }
+    </a>
+    <div class="body">
+        <span class="cat">@(p.Category?.Name ?? "")</span>
+        <a class="name" asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
+        @if (Model.ReviewCount > 0)
+        {
+            <div class="rating-line">
+                <partial name="_Stars" model="Model.AverageRating" />
+                <span>@Model.AverageRating.ToString("0.0")（@Model.ReviewCount 件）</span>
+            </div>
+        }
+        <div class="price-line">
+            @if (isSale)
+            {
+                <span class="price-list">@($"{Math.Floor(p.ListPrice!.Value * (1 + p.TaxRate)):N0}") 円</span>
+            }
+            <span class="price"><span class="yen">￥</span>@p.PriceIncludingTax.ToString("N0")<span class="tax">(税込)</span></span>
+        </div>
+        <div class="actions">
+            @if (p.StockQty > 0)
+            {
+                <form asp-controller="Cart" asp-action="Add" method="post" class="inline-form" style="flex:1;">
+                    <input type="hidden" name="productId" value="@p.Id" />
+                    <input type="hidden" name="quantity" value="1" />
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-primary btn-sm btn-block">カートに入れる</button>
+                </form>
+            }
+            else
+            {
+                <span class="btn btn-outline btn-sm btn-block" aria-disabled="true">在庫切れ</span>
+            }
+        </div>
+    </div>
+</article>

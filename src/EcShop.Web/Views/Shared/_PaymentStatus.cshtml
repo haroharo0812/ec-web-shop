@@ -1,0 +1,56 @@
+@model EcShop.Core.Entities.Payment
+
+<table class="spec-table" style="margin:0;">
+    <tr>
+        <th>お支払い状況</th>
+        <td>
+            <span class="badge @PaymentDisplay.StatusBadge(Model.Status)">@PaymentDisplay.StatusName(Model.Status)</span>
+            @if (Model.Status == PaymentStatus.Failed && !string.IsNullOrEmpty(Model.FailureMessage))
+            {
+                <div class="small" style="color:var(--danger);">@Model.FailureMessage</div>
+            }
+        </td>
+    </tr>
+    <tr><th>お支払い方法</th><td>@PaymentDisplay.TypeName(Model.Type)</td></tr>
+    @if (!string.IsNullOrEmpty(Model.CardLast4))
+    {
+        <tr><th>カード</th><td>@Model.MaskedCard</td></tr>
+    }
+    @if (Model.CapturedAt is { } capturedAt)
+    {
+        <tr><th>お支払い完了日時</th><td>@capturedAt.ToString("yyyy年M月d日 HH:mm")</td></tr>
+    }
+    @if (Model.RefundedAmount > 0)
+    {
+        <tr><th>返金額</th><td>￥@Model.RefundedAmount.ToString("N0")</td></tr>
+    }
+</table>
+
+@if (Model.Type == PaymentType.ConvenienceStore && !string.IsNullOrEmpty(Model.PaymentSlipNo))
+{
+    <div class="slip-box mt-2">
+        <div class="small faint">コンビニ払込票番号</div>
+        <div class="no">@Model.PaymentSlipNo</div>
+        <div class="small mt-1">
+            お支払い先：@Model.PaymentSlipStore<br />
+            お支払い期限：@(Model.ExpiresAt?.ToString("yyyy年M月d日") ?? "―")
+        </div>
+        <p class="small faint mb-0 mt-1">
+            レジでこの番号をお伝えください。ご入金が確認できしだい、発送の準備に入ります。
+        </p>
+    </div>
+}
+
+@if (Model.Type == PaymentType.BankTransfer && Model.Status == PaymentStatus.AwaitingPayment)
+{
+    <div class="alert alert-info small mt-2" style="padding:9px 12px;">
+        <strong>お振込先</strong><br />
+        サンドボックス銀行 本店営業部 普通 1234567 サンドボツクスストア（カ<br />
+        ご入金の確認後、発送の準備に入ります。振込手数料はお客様のご負担となります。
+    </div>
+}
+
+@if (Model.NeedsCustomerAction)
+{
+    <a class="btn btn-accent btn-block mt-2" href="@Model.ActionUrl">お支払いの本人認証を続ける</a>
+}

@@ -1,0 +1,74 @@
+@model EcShop.Core.Services.CheckoutQuote
+@{
+    var q = Model.Pricing;
+}
+<ul class="summary-list">
+    <li>
+        <span class="label">商品計（税抜・@q.TotalQuantity 点）</span>
+        <span class="value">@q.SubtotalExcludingTax.ToString("N0") 円</span>
+    </li>
+    @if (q.CouponDiscount > 0)
+    {
+        <li class="minus">
+            <span class="label">クーポン割引@(Model.Coupon is null ? "" : $"（{Model.Coupon.Code}）")</span>
+            <span class="value">− @q.CouponDiscount.ToString("N0") 円</span>
+        </li>
+    }
+    @if (q.Tax8 > 0)
+    {
+        <li>
+            <span class="label">消費税（8%）</span>
+            <span class="value">@q.Tax8.ToString("N0") 円</span>
+        </li>
+    }
+    @if (q.Tax10 > 0)
+    {
+        <li>
+            <span class="label">消費税（10%）</span>
+            <span class="value">@q.Tax10.ToString("N0") 円</span>
+        </li>
+    }
+    <li>
+        <span class="label">
+            送料@(Model.Shipping is null ? "" : $"（{Model.Shipping.Name}）")
+        </span>
+        <span class="value">
+            @if (q.IsFreeShippingApplied)
+            {
+                <span class="badge badge-completed">無料</span>
+            }
+            else
+            {
+                <text>@q.ShippingFee.ToString("N0") 円</text>
+            }
+        </span>
+    </li>
+    @if (q.PaymentFee > 0)
+    {
+        <li>
+            <span class="label">決済手数料@(Model.Payment is null ? "" : $"（{Model.Payment.Name}）")</span>
+            <span class="value">@q.PaymentFee.ToString("N0") 円</span>
+        </li>
+    }
+    @if (q.PointsUsed > 0)
+    {
+        <li class="minus">
+            <span class="label">ポイント利用</span>
+            <span class="value">− @q.PointsUsed.ToString("N0") 円</span>
+        </li>
+    }
+    <li class="total">
+        <span class="label">お支払い合計（税込）</span>
+        <span class="value">￥@q.GrandTotal.ToString("N0")</span>
+    </li>
+</ul>
+@if (q.PointsEarned > 0)
+{
+    <p class="small faint mt-1 mb-0">このご注文で @q.PointsEarned.ToString("N0") ポイントが貯まります。</p>
+}
+@if (q.AmountToFreeShipping > 0)
+{
+    <p class="small mt-1 mb-0" style="color:var(--accent);">
+        あと @q.AmountToFreeShipping.ToString("N0") 円のお買い上げで送料が無料になります。
+    </p>
+}

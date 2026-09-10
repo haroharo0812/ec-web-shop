@@ -1,0 +1,83 @@
+@model List<EcShop.Core.Entities.PaymentWebhookEvent>
+@{
+    var endpoint = ViewBag.Endpoint as string;
+    var header = ViewBag.SignatureHeader as string;
+}
+
+<div class="page-head">
+    <div>
+        <h1>決済通知（Webhook）ログ</h1>
+        <p class="lead small">決済代行会社から受信した通知を新しい順に @Model.Count 件表示しています。</p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-head"><h2>受信設定</h2></div>
+    <div class="card-body">
+        <table class="spec-table" style="margin:0;">
+            <tr><th style="width:24%">受信 URL</th><td><code>@endpoint</code></td></tr>
+            <tr><th>署名ヘッダー</th><td><code>@header</code></td></tr>
+            <tr>
+                <th>署名の方式</th>
+                <td>本文と共有シークレットの HMAC-SHA256（16 進小文字）。一致しない通知は反映せず、記録だけ残します。</td>
+            </tr>
+            <tr>
+                <th>二重受信の扱い</th>
+                <td>通知 ID が同じものは処理済みとして読み飛ばします（決済代行会社の再送に備えるため）。</td>
+            </tr>
+        </table>
+        <p class="small faint mt-2 mb-0">
+            コンビニ払いの入金通知は、受注詳細の「入金通知を送信（検証用）」から実際に送信して確認できます。
+        </p>
+    </div>
+</div>
+
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <div class="table-empty">受信した通知はまだありません。</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>受信日時</th>
+                    <th>決済代行会社</th>
+                    <th>通知 ID / 種別</th>
+                    <th class="center">署名</th>
+                    <th class="center">処理</th>
+                    <th>結果</th>
+                    <th>本文</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td class="small nowrap">@e.ReceivedAt.ToString("yyyy/MM/dd HH:mm:ss")</td>
+                        <td class="small nowrap">@e.ProviderCode</td>
+                        <td class="small">
+                            <code>@e.EventId</code>
+                            <div class="faint">@e.EventType</div>
+                        </td>
+                        <td class="center">
+                            <span class="badge @(e.SignatureValid ? "badge-completed" : "badge-refunded")">
+                                @(e.SignatureValid ? "検証 OK" : "不一致")
+                            </span>
+                        </td>
+                        <td class="center">
+                            <span class="badge @(e.Processed ? "badge-completed" : "badge-cancelled")">
+                                @(e.Processed ? "処理済" : "未処理")
+                            </span>
+                        </td>
+                        <td class="small">@e.Result</td>
+                        <td class="small" style="max-width:280px;"><code>@e.PayloadJson</code></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

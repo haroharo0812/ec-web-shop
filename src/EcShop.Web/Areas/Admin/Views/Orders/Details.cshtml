@@ -1,0 +1,191 @@
+@model EcShop.Core.Entities.Order
+@{
+    var nextStatuses = OrderWorkflow.NextStatuses(Model.Status);
+}
+
+<div class="page-head">
+    <div>
+        <h1>受注詳細 @Model.OrderNo</h1>
+        <p class="lead small">
+            <span class="badge @OrderWorkflow.BadgeClass(Model.Status)">@OrderWorkflow.DisplayName(Model.Status)</span>
+            受注日時：@Model.OrderedAt.ToString("yyyy年M月d日 HH:mm")
+        </p>
+    </div>
+    <a class="btn btn-ghost" asp-area="Admin" asp-controller="Orders" asp-action="Index">一覧へ戻る</a>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 340px;align-items:start;">
+    <div>
+        <div class="card mb-3">
+            <div class="card-head"><h2>注文明細</h2></div>
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr>
+                        <th>商品コード</th>
+                        <th>商品名</th>
+                        <th class="num">税抜単価</th>
+                        <th class="center">税率</th>
+                        <th class="num">数量</th>
+                        <th class="num">小計（税抜）</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="small nowrap">@item.ProductCode</td>
+                            <td><a asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@item.ProductId">@item.ProductName</a></td>
+                            <td class="num">@item.UnitPrice.ToString("N0") 円</td>
+                            <td class="center">@((item.TaxRate * 100).ToString("0.#"))%</td>
+                            <td class="num">@item.Quantity</td>
+                            <td class="num">@item.LineAmountExcludingTax.ToString("N0") 円</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="grid grid-2 mb-3">
+            <div class="card">
+                <div class="card-head"><h2>お届け先</h2></div>
+                <div class="card-body">
+                    <div class="strong">@Model.ShipToName 様</div>
+                    <div>@Model.ShipToFullAddress</div>
+                    @if (!string.IsNullOrEmpty(Model.ShipToPhone))
+                    {
+                        <div class="small faint">TEL @Model.ShipToPhone</div>
+                    }
+                    <hr class="divider" />
+                    <table class="spec-table" style="margin:0;">
+                        <tr><th>配送方法</th><td>@Model.ShippingMethodName</td></tr>
+                        <tr><th>希望お届け日</th><td>@(Model.DesiredDeliveryDate?.ToString("yyyy/MM/dd") ?? "指定なし")</td></tr>
+                        <tr><th>追跡番号</th><td>@(Model.TrackingNo ?? "―")</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2>会員・お支払い</h2></div>
+                <div class="card-body">
+                    <table class="spec-table" style="margin:0;">
+                        <tr>
+                            <th>会員</th>
+                            <td>
+                                <a asp-area="Admin" asp-controller="Customers" asp-action="Details" asp-route-id="@Model.CustomerId">@(Model.Customer?.Name ?? "―")</a>
+                                <div class="small faint">@(Model.Customer?.Email ?? "")</div>
+                            </td>
+                        </tr>
+                        <tr><th>支払方法</th><td>@Model.PaymentMethodName</td></tr>
+                        <tr><th>入金日時</th><td>@(Model.PaidAt?.ToString("yyyy/MM/dd HH:mm") ?? "―")</td></tr>
+                        <tr><th>出荷日時</th><td>@(Model.ShippedAt?.ToString("yyyy/MM/dd HH:mm") ?? "―")</td></tr>
+                        <tr><th>クーポン</th><td>@(Model.CouponCode ?? "―")</td></tr>
+                        @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+                        {
+                            <tr><th>お客様備考</th><td>@Model.CustomerNote</td></tr>
+                        }
+                        @if (Model.CancelledAt is { } cancelledAt)
+                        {
+                            <tr><th>キャンセル</th><td>@cancelledAt.ToString("yyyy/MM/dd HH:mm")<br />@Model.CancelReason</td></tr>
+                        }
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-head"><h2>管理メモ</h2></div>
+            <div class="card-body">
+                <form asp-area="Admin" asp-controller="Orders" asp-action="Note" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <textarea name="adminNote" maxlength="500" style="min-height:80px;">@Model.AdminNote</textarea>
+                    <button type="submit" class="btn btn-outline btn-sm mt-1">メモを保存</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h2>ステータス履歴</h2></div>
+            <div class="table-wrap">
+                <table class="data">
+                    <thead><tr><th>日時</th><th>遷移</th><th>操作者</th><th>備考</th></tr></thead>
+                    <tbody>
+                    @foreach (var h in Model.Histories)
+                    {
+                        <tr>
+                            <td class="nowrap small">@h.ChangedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                            <td class="nowrap">
+                                @if (h.FromStatus is { } fromStatus)
+                                {
+                                    <span class="faint small">@OrderWorkflow.DisplayName(fromStatus) →</span>
+                                }
+                                <span class="badge @OrderWorkflow.BadgeClass(h.ToStatus)">@OrderWorkflow.DisplayName(h.ToStatus)</span>
+                            </td>
+                            <td class="small">@h.ChangedBy</td>
+                            <td class="small">@h.Note</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="card mb-3">
+            <div class="card-head"><h2>金額</h2></div>
+            <div class="card-body">
+                <partial name="_OrderAmounts" model="Model" />
+            </div>
+        </div>
+
+        @if (Model.Payment is { } pay)
+        {
+            <partial name="_PaymentPanel" model="pay" />
+        }
+
+        <div class="card">
+            <div class="card-head"><h2>ステータスの変更</h2></div>
+            <div class="card-body">
+                @if (nextStatuses.Count == 0)
+                {
+                    <p class="muted small mb-0">この注文は「@OrderWorkflow.DisplayName(Model.Status)」で確定しており、これ以上ステータスを変更できません。</p>
+                }
+                else
+                {
+                    <form asp-area="Admin" asp-controller="Orders" asp-action="ChangeStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <div class="form-row">
+                            <label for="to">変更後のステータス</label>
+                            <select id="to" name="to" required>
+                                @foreach (var s in nextStatuses)
+                                {
+                                    <option value="@((int)s)">@OrderWorkflow.DisplayName(s)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label for="trackingNo">追跡番号（出荷時）</label>
+                            <input type="text" id="trackingNo" name="trackingNo" value="@Model.TrackingNo" maxlength="40" />
+                        </div>
+                        <div class="form-row">
+                            <label for="note">備考</label>
+                            <input type="text" id="note" name="note" maxlength="200" />
+                        </div>
+
+                        <div class="alert alert-warn small" style="padding:8px 12px;">
+                            キャンセル・返金を選ぶと、在庫の戻し・ポイントの返還・クーポン利用実績の取り消しが自動で行われます。
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block"
+                                data-confirm="ステータスを変更します。よろしいですか？">ステータスを変更</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,125 @@
+@model ProductListViewModel
+@{
+    var result = Model.Result;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="container">
+    <ol class="breadcrumb">
+        <li><a asp-controller="Home" asp-action="Index">トップ</a></li>
+        @if (Model.SelectedCategory?.Parent is { } parent)
+        {
+            <li><a asp-action="Index" asp-route-categoryId="@parent.Id">@parent.Name</a></li>
+        }
+        <li>@(Model.SelectedCategory?.Name ?? (string.IsNullOrWhiteSpace(Model.Keyword) ? "すべての商品" : "検索結果"))</li>
+    </ol>
+
+    <div class="layout-sidebar">
+        <aside>
+            <div class="side-block">
+                <h3>カテゴリ</h3>
+                <ul class="cat-list">
+                    <li><a class="@(Model.SelectedCategory is null ? "active" : "")" asp-action="Index" asp-route-keyword="@Model.Keyword">すべての商品</a></li>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <li>
+                            <a class="@(Model.SelectedCategory?.Id == c.Id ? "active" : "")"
+                               asp-action="Index" asp-route-categoryId="@c.Id" asp-route-keyword="@Model.Keyword">@c.Name</a>
+                            @if (c.Children.Count > 0)
+                            {
+                                <ul class="sub">
+                                    @foreach (var child in c.Children)
+                                    {
+                                        <li>
+                                            <a class="@(Model.SelectedCategory?.Id == child.Id ? "active" : "")"
+                                               asp-action="Index" asp-route-categoryId="@child.Id" asp-route-keyword="@Model.Keyword">@child.Name</a>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+
+            <div class="side-block">
+                <h3>絞り込み</h3>
+                <div class="side-body">
+                    <form asp-action="Index" method="get">
+                        <input type="hidden" name="categoryId" value="@Model.SelectedCategory?.Id" />
+                        <input type="hidden" name="keyword" value="@Model.Keyword" />
+                        <input type="hidden" name="sort" value="@((int)Model.Sort)" />
+
+                        <div class="form-row">
+                            <label for="minPrice">価格（税込）</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="minPrice" name="minPrice" min="0" step="100" value="@Model.MinPrice" placeholder="下限" />
+                                <span class="faint">〜</span>
+                                <input type="number" name="maxPrice" min="0" step="100" value="@Model.MaxPrice" placeholder="上限" />
+                            </div>
+                        </div>
+
+                        <label class="check">
+                            <input type="checkbox" name="inStockOnly" value="true" @(Model.InStockOnly ? "checked" : "") />
+                            <span>在庫ありのみ表示</span>
+                        </label>
+
+                        <button type="submit" class="btn btn-primary btn-sm btn-block mt-1">絞り込む</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <div>
+            <div class="page-head">
+                <div>
+                    <h1>@(Model.SelectedCategory?.Name ?? (string.IsNullOrWhiteSpace(Model.Keyword) ? "すべての商品" : $"「{Model.Keyword}」の検索結果"))</h1>
+                    <p class="lead small">
+                        @if (result.TotalCount > 0)
+                        {
+                            <text>@result.TotalCount 件中 @result.FirstItemIndex〜@result.LastItemIndex 件を表示</text>
+                        }
+                        else
+                        {
+                            <text>該当する商品がありませんでした</text>
+                        }
+                    </p>
+                </div>
+                <form asp-action="Index" method="get" class="flex items-center gap-1">
+                    <input type="hidden" name="categoryId" value="@Model.SelectedCategory?.Id" />
+                    <input type="hidden" name="keyword" value="@Model.Keyword" />
+                    <input type="hidden" name="minPrice" value="@Model.MinPrice" />
+                    <input type="hidden" name="maxPrice" value="@Model.MaxPrice" />
+                    <input type="hidden" name="inStockOnly" value="@Model.InStockOnly.ToString().ToLowerInvariant()" />
+                    <label for="sort" class="mb-0 nowrap">並び替え</label>
+                    <select id="sort" name="sort" data-filter-submit style="width:auto;">
+                        <option value="@((int)ProductSort.Recommended)" selected="@(Model.Sort == ProductSort.Recommended)">おすすめ順</option>
+                        <option value="@((int)ProductSort.Newest)" selected="@(Model.Sort == ProductSort.Newest)">新着順</option>
+                        <option value="@((int)ProductSort.PriceAsc)" selected="@(Model.Sort == ProductSort.PriceAsc)">価格の安い順</option>
+                        <option value="@((int)ProductSort.PriceDesc)" selected="@(Model.Sort == ProductSort.PriceDesc)">価格の高い順</option>
+                        <option value="@((int)ProductSort.RatingDesc)" selected="@(Model.Sort == ProductSort.RatingDesc)">評価の高い順</option>
+                    </select>
+                </form>
+            </div>
+
+            @if (result.TotalCount == 0)
+            {
+                <div class="card empty-state">
+                    <span class="ico">🔍</span>
+                    <p>条件に一致する商品が見つかりませんでした。<br />キーワードや絞り込み条件を変えてお試しください。</p>
+                    <a class="btn btn-outline" asp-action="Index">条件をリセットする</a>
+                </div>
+            }
+            else
+            {
+                <div class="grid grid-3">
+                    @foreach (var item in result.Items)
+                    {
+                        <partial name="_ProductCard" model="ProductCardViewModel.From(item, returnUrl)" />
+                    }
+                </div>
+                <partial name="_Pager" model="PagerViewModel.From(result)" />
+            }
+        </div>
+    </div>
+</div>

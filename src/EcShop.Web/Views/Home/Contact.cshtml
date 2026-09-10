@@ -1,0 +1,50 @@
+@model ContactViewModel
+
+<div class="container-narrow">
+    <div class="page-head">
+        <h1>お問い合わせ</h1>
+        <p class="lead small">商品・ご注文・配送についてのご質問をお送りください。</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-error">
+                    <ul style="margin:0;">
+                        @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@e.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form asp-action="Contact" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="Name">お名前<span class="req">*</span></label>
+                        <input type="text" id="Name" name="Name" value="@Model.Name" maxlength="60" required />
+                    </div>
+                    <div class="form-row">
+                        <label for="Email">メールアドレス<span class="req">*</span></label>
+                        <input type="email" id="Email" name="Email" value="@Model.Email" maxlength="120" required />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label for="Subject">件名<span class="req">*</span></label>
+                    <input type="text" id="Subject" name="Subject" value="@Model.Subject" maxlength="120" required />
+                </div>
+                <div class="form-row">
+                    <label for="Body">お問い合わせ内容<span class="req">*</span></label>
+                    <textarea id="Body" name="Body" maxlength="2000" required>@Model.Body</textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg">送信する</button>
+            </form>
+        </div>
+    </div>
+</div>

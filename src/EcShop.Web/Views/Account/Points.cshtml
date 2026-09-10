@@ -1,0 +1,66 @@
+@model List<EcShop.Core.Entities.PointTransaction>
+@{
+    int balance = ViewBag.Balance ?? 0;
+
+    string TypeName(PointTransactionType type) => type switch
+    {
+        PointTransactionType.Earn => "購入付与",
+        PointTransactionType.Use => "利用",
+        PointTransactionType.Restore => "返還",
+        _ => "調整",
+    };
+}
+
+<div class="container">
+    <div class="page-head">
+        <h1>ポイント履歴</h1>
+        <p class="lead small">現在の保有ポイント：<strong style="font-size:18px;color:var(--brand-dark);">@balance.ToString("N0") pt</strong></p>
+    </div>
+
+    <div class="mypage-layout">
+        <aside><partial name="_MyPageNav" /></aside>
+
+        <div>
+            <div class="card">
+                <div class="card-head">
+                    <h2>増減の記録</h2>
+                    <span class="small faint">1 ポイント＝1 円としてお支払いに利用できます</span>
+                </div>
+                @if (Model.Count == 0)
+                {
+                    <div class="table-empty">ポイントの履歴はまだありません。</div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="data">
+                            <thead>
+                            <tr>
+                                <th>日時</th>
+                                <th>種別</th>
+                                <th>内容</th>
+                                <th class="num">増減</th>
+                                <th class="num">残高</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var t in Model)
+                            {
+                                <tr>
+                                    <td class="nowrap">@t.CreatedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                                    <td class="nowrap">@TypeName(t.Type)</td>
+                                    <td class="small">@t.Note</td>
+                                    <td class="num" style="color:@(t.Points >= 0 ? "var(--ok)" : "var(--danger)");">
+                                        @(t.Points >= 0 ? "+" : "")@t.Points.ToString("N0")
+                                    </td>
+                                    <td class="num">@t.BalanceAfter.ToString("N0")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

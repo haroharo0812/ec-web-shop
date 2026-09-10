@@ -1,0 +1,49 @@
+@model List<EcShop.Core.Entities.AppSetting>
+
+<div class="page-head">
+    <div>
+        <h1>サイト設定</h1>
+        <p class="lead small">ショップ全体の動作に関わる値です。変更は即座に反映されます。</p>
+    </div>
+</div>
+
+<div class="card" style="max-width:840px;">
+    <div class="card-head"><h2>設定値</h2></div>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr><th style="width:200px;">キー</th><th>説明</th><th style="width:230px;">値</th><th class="center" style="width:90px;"></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td><code>@s.Key</code></td>
+                    <td class="small muted">@s.Description</td>
+                    <td colspan="2">
+                        <form asp-area="Admin" asp-controller="Settings" asp-action="Save" method="post" class="flex gap-1">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="key" value="@s.Key" />
+                            <input type="text" name="value" value="@s.Value" maxlength="200" />
+                            <button type="submit" class="btn btn-primary btn-sm nowrap">保存</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-3" style="max-width:840px;">
+    <div class="card-head"><h2>設定値の意味</h2></div>
+    <div class="card-body">
+        <table class="spec-table" style="margin:0;">
+            <tr><th>SiteName</th><td>ヘッダー・タイトルに表示するショップ名。</td></tr>
+            <tr><th>PointEarnRate</th><td>ポイント付与率。<code>0.01</code> で 1％。割引後の税抜商品金額に対して付与します。</td></tr>
+            <tr><th>SignupBonusPoints</th><td>新規会員登録時に付与するポイント数。</td></tr>
+            <tr><th>AutoApproveReview</th><td><code>true</code> にすると、投稿されたレビューを承認なしで公開します。</td></tr>
+            <tr><th>ContactEmail</th><td>お問い合わせ窓口として表示するメールアドレス。</td></tr>
+        </table>
+    </div>
+</div>

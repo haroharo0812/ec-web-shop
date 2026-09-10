@@ -1,0 +1,17 @@
+@{
+    int code = ViewBag.StatusCode ?? 404;
+}
+<div class="container-narrow">
+    <div class="card">
+        <div class="card-body text-center" style="padding:56px 20px;">
+            <div style="font-size:52px;font-weight:800;color:var(--line-strong);">@code</div>
+            <h1>@(code == 404 ? "ページが見つかりません" : "エラーが発生しました")</h1>
+            <p class="muted">
+                @(code == 404
+                    ? "お探しのページは移動または削除された可能性があります。"
+                    : "処理中に問題が発生しました。時間をおいて再度お試しください。")
+            </p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">トップページへ戻る</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,146 @@
+@model CartViewModel
+@{
+    var quote = Model.Quote;
+}
+
+<div class="container">
+    <div class="page-head">
+        <h1>買い物かご</h1>
+    </div>
+
+    @if (quote.Warnings.Count > 0)
+    {
+        <div class="alert alert-warn">
+            <strong>ご確認ください</strong>
+            <ul>
+                @foreach (var w in quote.Warnings.Distinct())
+                {
+                    <li>@w</li>
+                }
+            </ul>
+        </div>
+    }
+    @if (quote.CouponError is { } couponError)
+    {
+        <div class="alert alert-error">@couponError</div>
+    }
+
+    @if (quote.IsEmpty)
+    {
+        <div class="card empty-state">
+            <span class="ico">🛒</span>
+            <p>カートに商品が入っていません。</p>
+            <a class="btn btn-primary" asp-controller="Products" asp-action="Index">商品を探す</a>
+        </div>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <div>
+                <div class="card">
+                    <div class="card-head">
+                        <h2>カートの中身（@quote.Pricing.TotalQuantity 点）</h2>
+                        <form asp-action="Clear" method="post" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-ghost btn-sm" data-confirm="カートを空にします。よろしいですか？">すべて削除</button>
+                        </form>
+                    </div>
+
+                    @foreach (var item in quote.Items)
+                    {
+                        var p = item.Product!;
+                        var lineExcl = p.UnitPrice * item.Quantity;
+                        var lineIncl = Math.Floor(lineExcl * (1 + p.TaxRate));
+                        <div class="cart-item">
+                            <a class="thumb" asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">
+                                <img src="@Url.Action("Product", "Image", new { id = p.Id })" alt="@p.Name" loading="lazy" />
+                            </a>
+                            <div class="meta">
+                                <div class="small faint">@(p.Category?.Name ?? "")</div>
+                                <a class="name" asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
+                                <div class="small faint">@p.Code ／ 単価 @p.PriceIncludingTax.ToString("N0") 円（税込）</div>
+                                @if (p.StockQty < item.Quantity)
+                                {
+                                    <div class="small" style="color:var(--danger);">在庫が不足しています（残り @p.StockQty 個）</div>
+                                }
+                                else if (p.IsLowStock)
+                                {
+                                    <div class="small" style="color:var(--warn);">残りわずかです</div>
+                                }
+
+                                <form asp-action="Update" method="post" class="flex items-center gap-1 mt-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="cartItemId" value="@item.Id" />
+                                    <label for="qty-@item.Id" class="mb-0 small">数量</label>
+                                    <select id="qty-@item.Id" name="quantity" data-autosubmit style="width:78px;">
+                                        @for (var i = 1; i <= Math.Max(p.MaxOrderQty, item.Quantity); i++)
+                                        {
+                                            <option value="@i" selected="@(i == item.Quantity)">@i</option>
+                                        }
+                                    </select>
+                                    <noscript><button type="submit" class="btn btn-outline btn-sm">変更</button></noscript>
+                                </form>
+                            </div>
+                            <div class="right">
+                                <div class="price">￥@lineIncl.ToString("N0")</div>
+                                <div class="small faint">税抜 @lineExcl.ToString("N0") 円</div>
+                                <form asp-action="Remove" method="post" class="mt-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="cartItemId" value="@item.Id" />
+                                    <button type="submit" class="btn btn-ghost btn-sm">削除</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="mt-2">
+                    <a class="btn btn-outline" asp-controller="Products" asp-action="Index">← 買い物を続ける</a>
+                </div>
+            </div>
+
+            <div class="sticky-summary">
+                <div class="card">
+                    <div class="card-head"><h2>お支払い金額</h2></div>
+                    <div class="card-body">
+                        <partial name="_PriceSummary" model="quote" />
+
+                        <form asp-action="ApplyCoupon" method="post" class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <label for="couponCode">クーポンコード</label>
+                            <div class="flex gap-1">
+                                <input type="text" id="couponCode" name="couponCode" value="@quote.Coupon?.Code" placeholder="例）WELCOME500" />
+                                <button type="submit" class="btn btn-outline nowrap">適用</button>
+                            </div>
+                            <p class="form-hint">試算にのみ反映されます。ご注文手続きの画面でも入力内容を引き継ぎます。</p>
+                        </form>
+
+                        <hr class="divider" />
+
+                        @if (Model.IsLoggedIn)
+                        {
+                            <a class="btn btn-accent btn-lg btn-block" asp-controller="Checkout" asp-action="Index">レジに進む</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-accent btn-lg btn-block"
+                               asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Url.Action("Index", "Checkout")">ログインしてレジに進む</a>
+                            <p class="small faint text-center mt-1 mb-0">
+                                <a asp-controller="Account" asp-action="Register">会員登録はこちら</a>
+                            </p>
+                        }
+                    </div>
+                </div>
+
+                @if (Model.DefaultShipping is { } ship && ship.FreeShippingThreshold > 0)
+                {
+                    <p class="small faint mt-2">
+                        送料は「@ship.Name（@ship.Fee.ToString("N0") 円）」で試算しています。
+                        配送方法はご注文手続きの画面で変更できます。
+                    </p>
+                }
+            </div>
+        </div>
+    }
+</div>

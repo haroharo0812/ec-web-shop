@@ -1,0 +1,69 @@
+@model EcShop.Core.Entities.Category
+@{
+    var categories = (ViewBag.Categories as List<EcShop.Core.Entities.Category> ?? [])
+        .Where(c => c.ParentId == null && c.Id != Model.Id).ToList();
+}
+
+<div class="page-head">
+    <h1>@(Model.Id == 0 ? "カテゴリの新規登録" : "カテゴリの編集")</h1>
+    <a class="btn btn-ghost" asp-area="Admin" asp-controller="Categories" asp-action="Index">一覧へ戻る</a>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-error">
+        <ul style="margin:0;">
+            @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <li>@e.ErrorMessage</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="card" style="max-width:620px;">
+    <div class="card-body">
+        <form asp-area="Admin" asp-controller="Categories" asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="Code">カテゴリコード<span class="req">*</span></label>
+                    <input type="text" id="Code" name="Code" value="@Model.Code" maxlength="20" required />
+                </div>
+                <div class="form-row">
+                    <label for="Name">カテゴリ名<span class="req">*</span></label>
+                    <input type="text" id="Name" name="Name" value="@Model.Name" maxlength="60" required />
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="ParentId">親カテゴリ</label>
+                    <select id="ParentId" name="ParentId">
+                        <option value="">（大分類として登録する）</option>
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.Id" selected="@(Model.ParentId == c.Id)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label for="SortOrder">表示順</label>
+                    <input type="number" id="SortOrder" name="SortOrder" value="@Model.SortOrder" step="1" />
+                </div>
+            </div>
+
+            <label class="check">
+                <input type="checkbox" name="IsActive" value="true" @(Model.IsActive ? "checked" : "") />
+                <span>ショップに表示する</span>
+            </label>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">保存する</button>
+                <a class="btn btn-outline" asp-area="Admin" asp-controller="Categories" asp-action="Index">キャンセル</a>
+            </div>
+        </form>
+    </div>
+</div>

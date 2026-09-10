@@ -1,0 +1,66 @@
+@model LoginViewModel
+
+<div class="container-narrow">
+    <div class="page-head">
+        <h1>ログイン</h1>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-error">
+                    <ul style="margin:0;">
+                        @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@e.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+
+                <div class="form-row">
+                    <label for="Email">メールアドレス<span class="req">*</span></label>
+                    <input type="email" id="Email" name="Email" value="@Model.Email" autocomplete="username" required />
+                </div>
+                <div class="form-row">
+                    <label for="Password">パスワード<span class="req">*</span></label>
+                    <input type="password" id="Password" name="Password" autocomplete="current-password" required />
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block">ログイン</button>
+            </form>
+
+            <hr class="divider" />
+
+            <p class="text-center mb-0">
+                はじめてご利用の方は
+                <a asp-action="Register">会員登録（無料）</a>
+                へお進みください。
+            </p>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-head"><h2>動作確認用のアカウント</h2></div>
+        <div class="card-body">
+            <p class="small muted">検証しやすいよう、初期データとして次の会員が登録されています。</p>
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr><th>メールアドレス</th><th>パスワード</th><th>状態</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr><td>taro@example.com</td><td><code>Passw0rd!</code></td><td>ポイント保有・注文履歴あり</td></tr>
+                    <tr><td>hanako@example.com</td><td><code>Passw0rd!</code></td><td>ポイント保有・注文履歴あり</td></tr>
+                    <tr><td>kenji@example.com</td><td><code>Passw0rd!</code></td><td>ポイントなし</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,109 @@
+@{
+    var shipping = ViewBag.ShippingMethods as List<EcShop.Core.Entities.ShippingMethod> ?? [];
+    var payments = ViewBag.PaymentMethods as List<EcShop.Core.Entities.PaymentMethod> ?? [];
+    decimal pointRate = ViewBag.PointEarnRate ?? 0.01m;
+}
+
+<div class="container">
+    <div class="page-head">
+        <h1>ご利用ガイド</h1>
+        <p class="lead small">ご注文の流れ・配送・お支払い・ポイントについてご案内します。</p>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-head"><h2>ご注文の流れ</h2></div>
+        <div class="card-body">
+            <div class="grid grid-4">
+                <div><strong>1. 商品を選ぶ</strong><p class="small muted mb-0">カテゴリや検索から商品を探し、カートに入れます。</p></div>
+                <div><strong>2. レジに進む</strong><p class="small muted mb-0">ログイン後、お届け先・配送方法・お支払い方法を指定します。</p></div>
+                <div><strong>3. 内容を確認</strong><p class="small muted mb-0">送料・手数料・消費税を含む請求金額を確認して確定します。</p></div>
+                <div><strong>4. 出荷・お届け</strong><p class="small muted mb-0">出荷状況はマイページの注文履歴で確認できます。</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="shipping">
+        <div class="card-head"><h2>配送・送料について</h2></div>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr><th>配送方法</th><th class="num">送料（税込）</th><th>送料無料条件</th><th class="center">お届け目安</th><th>備考</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var s in shipping)
+                {
+                    <tr>
+                        <td class="strong">@s.Name</td>
+                        <td class="num">@s.Fee.ToString("N0") 円</td>
+                        <td>@(s.FreeShippingThreshold > 0 ? $"税込 {s.FreeShippingThreshold:N0} 円以上のご注文" : "―")</td>
+                        <td class="center">約 @s.LeadDays 日</td>
+                        <td class="small">@s.Description</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="payment">
+        <div class="card-head"><h2>お支払い方法</h2></div>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr><th>お支払い方法</th><th class="num">手数料（税込）</th><th>備考</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var p in payments)
+                {
+                    <tr>
+                        <td class="strong">@p.Name</td>
+                        <td class="num">@(p.Fee > 0 ? $"{p.Fee:N0} 円" : "無料")</td>
+                        <td class="small">@p.Description</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="grid grid-2">
+        <div class="card" id="points">
+            <div class="card-head"><h2>ポイントについて</h2></div>
+            <div class="card-body">
+                <ul>
+                    <li>ご購入金額（税抜・クーポン割引後）の <strong>@((pointRate * 100).ToString("0.#"))%</strong> をポイントとして付与します。</li>
+                    <li>1 ポイント＝1 円として、次回以降のお支払いにご利用いただけます。</li>
+                    <li>送料・決済手数料はポイント付与の対象外です。</li>
+                    <li>ご注文をキャンセルした場合、付与されたポイントは取り消され、利用されたポイントは返還されます。</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card" id="tax">
+            <div class="card-head"><h2>価格と消費税</h2></div>
+            <div class="card-body">
+                <ul>
+                    <li>商品は税抜価格で管理し、画面には税込価格を表示しています。</li>
+                    <li>食品・飲料には軽減税率（8%）を、それ以外には標準税率（10%）を適用します。</li>
+                    <li>消費税は税率ごとに合計してから算出し、1 円未満は切り捨てます。</li>
+                    <li>クーポン割引は税率ごとの金額に按分してから消費税を計算します。</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-3" id="cancel">
+        <div class="card-head"><h2>キャンセル・返品</h2></div>
+        <div class="card-body">
+            <ul>
+                <li>出荷前（受付・入金確認済・出荷準備中）のご注文は、マイページからご自身でキャンセルできます。</li>
+                <li>キャンセルされた商品の在庫は自動的に戻ります。</li>
+                <li>出荷後の返品については、お問い合わせフォームよりご連絡ください。</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-3">
+        本サイトはローカル環境での動作検証を目的としたサンプルです。実際の決済・配送は行われません。
+    </div>
+</div>

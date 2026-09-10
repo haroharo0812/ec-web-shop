@@ -1,0 +1,68 @@
+@model PagedResult<EcShop.Core.Entities.Customer>
+@{
+    var keyword = ViewBag.Keyword as string;
+}
+
+<div class="page-head">
+    <div>
+        <h1>会員一覧</h1>
+        <p class="lead small">@Model.TotalCount 件中 @Model.FirstItemIndex〜@Model.LastItemIndex 件を表示</p>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form asp-area="Admin" asp-controller="Customers" asp-action="Index" method="get">
+        <div class="form-row">
+            <label for="keyword">キーワード</label>
+            <input type="search" id="keyword" name="keyword" value="@keyword" placeholder="氏名・メール・電話番号" style="width:260px;" />
+        </div>
+        <button type="submit" class="btn btn-primary">検索</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="Customers" asp-action="Index">条件クリア</a>
+    </form>
+</div>
+
+<div class="card">
+    @if (Model.TotalCount == 0)
+    {
+        <div class="table-empty">該当する会員がいません。</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>氏名</th>
+                    <th>メールアドレス</th>
+                    <th>電話番号</th>
+                    <th>ご住所</th>
+                    <th class="num">ポイント</th>
+                    <th class="center">状態</th>
+                    <th>登録日</th>
+                    <th class="center"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <a asp-area="Admin" asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id">@c.Name</a>
+                            <div class="small faint">@c.NameKana</div>
+                        </td>
+                        <td class="small">@c.Email</td>
+                        <td class="small nowrap">@(c.Phone ?? "―")</td>
+                        <td class="small">@(string.IsNullOrWhiteSpace(c.Prefecture) ? "―" : $"{c.Prefecture}{c.City}")</td>
+                        <td class="num">@c.PointBalance.ToString("N0")</td>
+                        <td class="center"><span class="badge @(c.IsActive ? "badge-on" : "badge-off")">@(c.IsActive ? "有効" : "無効")</span></td>
+                        <td class="small nowrap">@c.CreatedAt.ToString("yyyy/MM/dd")</td>
+                        <td class="center"><a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id">詳細</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager" model="PagerViewModel.From(Model)" />

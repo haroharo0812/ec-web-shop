@@ -1,0 +1,141 @@
+@model PagedResult<EcShop.Core.Entities.Payment>
+@{
+    var keyword = ViewBag.Keyword as string;
+    var status = ViewBag.Status as PaymentStatus?;
+    var type = ViewBag.Type as PaymentType?;
+    var gatewayName = ViewBag.GatewayName as string;
+    var captureMode = (PaymentCaptureMode)(ViewBag.CaptureMode ?? PaymentCaptureMode.OnShipment);
+    var transport = ViewBag.Transport as string;
+}
+
+<div class="page-head">
+    <div>
+        <h1>決済一覧</h1>
+        <p class="lead small">@Model.TotalCount 件中 @Model.FirstItemIndex〜@Model.LastItemIndex 件を表示</p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-head"><h2>接続中の決済代行会社</h2></div>
+    <div class="card-body">
+        <table class="spec-table" style="margin:0;">
+            <tr><th style="width:26%">連携先</th><td>@gatewayName</td></tr>
+            <tr>
+                <th>接続方式</th>
+                <td>
+                    @(transport == "rest" ? "REST API（HTTP 経由）" : "プロセス内接続")
+                    <span class="small faint">／ appsettings.json の <code>Payments:Transport</code> で切り替えます</span>
+                </td>
+            </tr>
+            <tr>
+                <th>売上確定のタイミング</th>
+                <td>
+                    @(captureMode == PaymentCaptureMode.Immediate ? "注文時に即時確定" : "出荷時に確定（注文時は与信のみ）")
+                    <span class="small faint">／ サイト設定の <code>PaymentCaptureMode</code> で変更します</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form asp-area="Admin" asp-controller="Payments" asp-action="Index" method="get">
+        <div class="form-row">
+            <label for="keyword">キーワード</label>
+            <input type="search" id="keyword" name="keyword" value="@keyword"
+                   placeholder="注文番号・決済 ID・払込票番号" style="width:240px;" />
+        </div>
+        <div class="form-row">
+            <label for="status">決済状態</label>
+            <select id="status" name="status" style="width:150px;">
+                <option value="">すべて</option>
+                @foreach (var s in Enum.GetValues<PaymentStatus>())
+                {
+                    <option value="@((int)s)" selected="@(status == s)">@PaymentDisplay.StatusName(s)</option>
+                }
+            </select>
+        </div>
+        <div class="form-row">
+            <label for="type">決済方式</label>
+            <select id="type" name="type" style="width:170px;">
+                <option value="">すべて</option>
+                @foreach (var t in Enum.GetValues<PaymentType>())
+                {
+                    <option value="@((int)t)" selected="@(type == t)">@PaymentDisplay.TypeName(t)</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">検索</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="Payments" asp-action="Index">条件クリア</a>
+    </form>
+</div>
+
+<div class="card">
+    @if (Model.TotalCount == 0)
+    {
+        <div class="table-empty">該当する決済がありません。</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>注文番号</th>
+                    <th>決済方式</th>
+                    <th>決済 ID</th>
+                    <th>カード / 払込票</th>
+                    <th class="num">請求額</th>
+                    <th class="num">確定額</th>
+                    <th class="num">返金額</th>
+                    <th class="center">状態</th>
+                    <th class="center"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr>
+                        <td class="nowrap">
+                            <a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@p.OrderId">@(p.Order?.OrderNo ?? "―")</a>
+                            <div class="small faint">@p.CreatedAt.ToString("yyyy/MM/dd HH:mm")</div>
+                        </td>
+                        <td class="small nowrap">@PaymentDisplay.TypeName(p.Type)</td>
+                        <td class="small"><code>@(p.ProviderPaymentId ?? "―")</code></td>
+                        <td class="small">
+                            @if (!string.IsNullOrEmpty(p.CardLast4))
+                            {
+                                <text>@p.CardBrand **** @p.CardLast4</text>
+                            }
+                            else if (!string.IsNullOrEmpty(p.PaymentSlipNo))
+                            {
+                                <text>@p.PaymentSlipNo</text>
+                                <div class="faint">@p.PaymentSlipStore</div>
+                            }
+                            else
+                            {
+                                <span class="faint">―</span>
+                            }
+                        </td>
+                        <td class="num">￥@p.Amount.ToString("N0")</td>
+                        <td class="num">@(p.CapturedAmount > 0 ? "￥" + p.CapturedAmount.ToString("N0") : "―")</td>
+                        <td class="num">@(p.RefundedAmount > 0 ? "￥" + p.RefundedAmount.ToString("N0") : "―")</td>
+                        <td class="center">
+                            <span class="badge @PaymentDisplay.StatusBadge(p.Status)">@PaymentDisplay.StatusName(p.Status)</span>
+                            @if (p.Status == PaymentStatus.Failed && !string.IsNullOrEmpty(p.FailureCode))
+                            {
+                                <div class="small faint">@p.FailureCode</div>
+                            }
+                        </td>
+                        <td class="center">
+                            <a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@p.OrderId">受注詳細</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager" model="PagerViewModel.From(Model)" />

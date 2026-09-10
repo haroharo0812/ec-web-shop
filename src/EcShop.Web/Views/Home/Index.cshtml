@@ -1,0 +1,118 @@
+@model HomeViewModel
+@{
+    var siteName = ViewData.SiteName();
+    var categories = ViewData.HeaderCategories();
+    var homeUrl = Url.Action("Index", "Home");
+}
+
+<div class="container">
+    <section class="hero">
+        <h1>暮らしを整える道具を、ひとつずつ。</h1>
+        <p>
+            @siteName は、キッチン家電から食品・インテリアまでを扱うオンラインストアです。
+            税込価格・送料・ポイントまで、購入前にすべて確認できます。
+        </p>
+        <a class="btn btn-accent btn-lg" asp-controller="Products" asp-action="Index">商品を見る</a>
+        <div class="hero-points">
+            @if (Model.FreeShippingThreshold > 0)
+            {
+                <div><strong>￥@Model.FreeShippingThreshold.ToString("N0") 以上で送料無料</strong>通常配送が対象です</div>
+            }
+            <div><strong>@((Model.PointEarnRate * 100).ToString("0.#"))% ポイント還元</strong>1 ポイント＝1 円で次回利用できます</div>
+            <div><strong>4 種類の支払方法</strong>カード・振込・代引・コンビニ</div>
+        </div>
+    </section>
+
+    @if (Model.Coupons.Count > 0)
+    {
+        <section class="section">
+            <div class="section-head"><h2>ご利用いただけるクーポン</h2></div>
+            <div class="grid grid-3">
+                @foreach (var c in Model.Coupons)
+                {
+                    <div class="card card-body">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="tag tag-sale">@c.Code</span>
+                            <span class="small faint">@c.ValidTo.ToString("M/d") まで</span>
+                        </div>
+                        <div class="strong">@c.Name</div>
+                        <div class="small muted">
+                            税抜 @c.MinOrderAmount.ToString("N0") 円以上のご注文で利用できます。
+                            @if (c.DiscountType == DiscountType.Percentage && c.MaxDiscountAmount > 0)
+                            {
+                                <text>（割引上限 @c.MaxDiscountAmount.ToString("N0") 円）</text>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.Featured.Count > 0)
+    {
+        <section class="section">
+            <div class="section-head">
+                <h2>おすすめ商品</h2>
+                <a asp-controller="Products" asp-action="Index" asp-route-sort="@ProductSort.Recommended">すべて見る →</a>
+            </div>
+            <div class="grid grid-3">
+                @foreach (var p in Model.Featured)
+                {
+                    <partial name="_ProductCard" model="ProductCardViewModel.From(p, homeUrl)" />
+                }
+            </div>
+        </section>
+    }
+
+    <section class="section">
+        <div class="section-head">
+            <h2>カテゴリから探す</h2>
+        </div>
+        <div class="grid grid-3">
+            @foreach (var c in categories)
+            {
+                <div class="card card-body">
+                    <h3 class="mb-1">
+                        <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.Id">@c.Name</a>
+                    </h3>
+                    <div class="flex flex-wrap gap-1 small">
+                        @foreach (var child in c.Children)
+                        {
+                            <a class="btn btn-outline btn-sm" asp-controller="Products" asp-action="Index" asp-route-categoryId="@child.Id">@child.Name</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (Model.BestSellers.Count > 0)
+    {
+        <section class="section">
+            <div class="section-head">
+                <h2>売れ筋ランキング</h2>
+                <span class="small faint">直近の注文実績（キャンセル分を除く）から集計しています</span>
+            </div>
+            <div class="grid grid-4">
+                @foreach (var p in Model.BestSellers)
+                {
+                    <partial name="_ProductCard" model="ProductCardViewModel.From(p, homeUrl)" />
+                }
+            </div>
+        </section>
+    }
+
+    <section class="section">
+        <div class="section-head">
+            <h2>新着商品</h2>
+            <a asp-controller="Products" asp-action="Index" asp-route-sort="@ProductSort.Newest">すべて見る →</a>
+        </div>
+        <div class="grid grid-3">
+            @foreach (var p in Model.NewArrivals)
+            {
+                <partial name="_ProductCard" model="ProductCardViewModel.From(p, homeUrl)" />
+            }
+        </div>
+    </section>
+</div>

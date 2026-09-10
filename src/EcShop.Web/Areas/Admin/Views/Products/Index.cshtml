@@ -1,0 +1,122 @@
+@model PagedResult<EcShop.Core.Entities.Product>
+@{
+    var categories = ViewBag.Categories as List<EcShop.Core.Entities.Category> ?? [];
+    var keyword = ViewBag.Keyword as string;
+    var categoryId = ViewBag.CategoryId as int?;
+    var published = ViewBag.Published as bool?;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="page-head">
+    <div>
+        <h1>商品一覧</h1>
+        <p class="lead small">@Model.TotalCount 件中 @Model.FirstItemIndex〜@Model.LastItemIndex 件を表示</p>
+    </div>
+    <a class="btn btn-primary" asp-area="Admin" asp-controller="Products" asp-action="Edit">商品を新規登録</a>
+</div>
+
+<div class="filter-bar">
+    <form asp-area="Admin" asp-controller="Products" asp-action="Index" method="get">
+        <div class="form-row">
+            <label for="keyword">キーワード</label>
+            <input type="search" id="keyword" name="keyword" value="@keyword" placeholder="商品名・商品コード" style="width:220px;" />
+        </div>
+        <div class="form-row">
+            <label for="categoryId">カテゴリ</label>
+            <select id="categoryId" name="categoryId" style="width:200px;">
+                <option value="">すべて</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(categoryId == c.Id)">@(c.Parent is null ? c.Name : $"　{c.Parent.Name} > {c.Name}")</option>
+                }
+            </select>
+        </div>
+        <div class="form-row">
+            <label for="published">公開状態</label>
+            <select id="published" name="published" style="width:130px;">
+                <option value="">すべて</option>
+                <option value="true" selected="@(published == true)">公開中</option>
+                <option value="false" selected="@(published == false)">非公開</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">検索</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="Products" asp-action="Index">条件クリア</a>
+    </form>
+</div>
+
+<div class="card">
+    @if (Model.TotalCount == 0)
+    {
+        <div class="table-empty">該当する商品がありません。</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th style="width:48px;"></th>
+                    <th>商品コード / 商品名</th>
+                    <th>カテゴリ</th>
+                    <th class="num">税抜単価</th>
+                    <th class="center">税率</th>
+                    <th class="num">在庫</th>
+                    <th class="center">公開</th>
+                    <th class="center">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <img src="@Url.Action("Product", "Image", new { area = "", id = p.Id })" alt=""
+                                 style="width:40px;height:30px;object-fit:cover;border-radius:4px;" loading="lazy" />
+                        </td>
+                        <td>
+                            <div class="small faint">@p.Code</div>
+                            <a asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.Id">@p.Name</a>
+                            @if (p.IsFeatured)
+                            {
+                                <span class="tag tag-new">おすすめ</span>
+                            }
+                        </td>
+                        <td class="small">@(p.Category?.Name ?? "―")</td>
+                        <td class="num">@p.UnitPrice.ToString("N0") 円</td>
+                        <td class="center">@((p.TaxRate * 100).ToString("0.#"))%</td>
+                        <td class="num">
+                            @if (p.StockQty <= 0)
+                            {
+                                <span class="badge badge-refunded">0</span>
+                            }
+                            else if (p.IsLowStock)
+                            {
+                                <span class="badge badge-preparing">@p.StockQty</span>
+                            }
+                            else
+                            {
+                                @p.StockQty
+                            }
+                        </td>
+                        <td class="center">
+                            <span class="badge @(p.IsPublished ? "badge-on" : "badge-off")">@(p.IsPublished ? "公開" : "非公開")</span>
+                        </td>
+                        <td class="center nowrap">
+                            <a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.Id">編集</a>
+                            <form asp-area="Admin" asp-controller="Products" asp-action="TogglePublish" method="post" class="inline-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.Id" />
+                                <input type="hidden" name="published" value="@((!p.IsPublished).ToString().ToLowerInvariant())" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button type="submit" class="btn btn-ghost btn-sm">@(p.IsPublished ? "非公開に" : "公開に")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager" model="PagerViewModel.From(Model)" />

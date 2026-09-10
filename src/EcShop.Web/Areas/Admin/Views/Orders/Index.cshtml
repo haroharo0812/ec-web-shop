@@ -1,0 +1,103 @@
+@model PagedResult<EcShop.Core.Entities.Order>
+@{
+    var keyword = ViewBag.Keyword as string;
+    var status = ViewBag.Status as OrderStatus?;
+    var from = ViewBag.From as DateTime?;
+    var to = ViewBag.To as DateTime?;
+}
+
+<div class="page-head">
+    <div>
+        <h1>受注一覧</h1>
+        <p class="lead small">@Model.TotalCount 件中 @Model.FirstItemIndex〜@Model.LastItemIndex 件を表示</p>
+    </div>
+    <a class="btn btn-outline"
+       asp-area="Admin" asp-controller="Orders" asp-action="ExportCsv"
+       asp-route-from="@(from?.ToString("yyyy-MM-dd"))" asp-route-to="@(to?.ToString("yyyy-MM-dd"))">CSV で書き出す</a>
+</div>
+
+<div class="filter-bar">
+    <form asp-area="Admin" asp-controller="Orders" asp-action="Index" method="get">
+        <div class="form-row">
+            <label for="keyword">キーワード</label>
+            <input type="search" id="keyword" name="keyword" value="@keyword" placeholder="注文番号・氏名・メール" style="width:220px;" />
+        </div>
+        <div class="form-row">
+            <label for="status">ステータス</label>
+            <select id="status" name="status" style="width:150px;">
+                <option value="">すべて</option>
+                @foreach (var s in Enum.GetValues<OrderStatus>())
+                {
+                    <option value="@((int)s)" selected="@(status == s)">@OrderWorkflow.DisplayName(s)</option>
+                }
+            </select>
+        </div>
+        <div class="form-row">
+            <label for="from">注文日（開始）</label>
+            <input type="date" id="from" name="from" value="@(from?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="form-row">
+            <label for="to">注文日（終了）</label>
+            <input type="date" id="to" name="to" value="@(to?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <button type="submit" class="btn btn-primary">検索</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="Orders" asp-action="Index">条件クリア</a>
+    </form>
+</div>
+
+<div class="card">
+    @if (Model.TotalCount == 0)
+    {
+        <div class="table-empty">該当する受注がありません。</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>注文番号</th>
+                    <th>注文日時</th>
+                    <th>会員</th>
+                    <th>お届け先</th>
+                    <th>配送 / 支払</th>
+                    <th class="num">請求金額</th>
+                    <th class="center">決済</th>
+                    <th class="center">状態</th>
+                    <th class="center"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var o in Model.Items)
+                {
+                    <tr>
+                        <td class="nowrap"><a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNo</a></td>
+                        <td class="nowrap small">@o.OrderedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                        <td class="small">
+                            @(o.Customer?.Name ?? "―")
+                            <div class="faint">@(o.Customer?.Email ?? "")</div>
+                        </td>
+                        <td class="small">@o.ShipToName<div class="faint">@o.ShipToPrefecture@o.ShipToCity</div></td>
+                        <td class="small">@o.ShippingMethodName<div class="faint">@o.PaymentMethodName</div></td>
+                        <td class="num">￥@o.GrandTotal.ToString("N0")</td>
+                        <td class="center">
+                            @if (o.Payment is { } pay)
+                            {
+                                <span class="badge @PaymentDisplay.StatusBadge(pay.Status)">@PaymentDisplay.StatusName(pay.Status)</span>
+                            }
+                            else
+                            {
+                                <span class="faint">―</span>
+                            }
+                        </td>
+                        <td class="center"><span class="badge @OrderWorkflow.BadgeClass(o.Status)">@OrderWorkflow.DisplayName(o.Status)</span></td>
+                        <td class="center"><a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">詳細</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager" model="PagerViewModel.From(Model)" />

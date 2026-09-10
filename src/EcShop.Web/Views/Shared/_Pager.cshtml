@@ -1,0 +1,65 @@
+@model EcShop.Web.ViewModels.PagerViewModel
+@{
+    // 現在のクエリ文字列を保ったまま page だけ差し替えたリンクを作る。
+    string PageUrl(int page)
+    {
+        var values = new Dictionary<string, object?>();
+        foreach (var kv in Context.Request.Query)
+        {
+            if (!string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
+            {
+                values[kv.Key] = kv.Value.ToString();
+            }
+        }
+        foreach (var kv in ViewContext.RouteData.Values)
+        {
+            if (kv.Key is "controller" or "action" or "area") continue;
+            values.TryAdd(kv.Key, kv.Value);
+        }
+        values["page"] = page;
+        return Url.Action(ViewContext.RouteData.Values["action"] as string,
+            ViewContext.RouteData.Values["controller"] as string, values) ?? "#";
+    }
+
+    var from = Math.Max(1, Model.Page - 2);
+    var to = Math.Min(Model.TotalPages, from + 4);
+    from = Math.Max(1, to - 4);
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="ページ送り">
+        @if (Model.Page > 1)
+        {
+            <a href="@PageUrl(1)" aria-label="最初のページ">«</a>
+            <a href="@PageUrl(Model.Page - 1)">前へ</a>
+        }
+        else
+        {
+            <span class="disabled">«</span>
+            <span class="disabled">前へ</span>
+        }
+
+        @for (var i = from; i <= to; i++)
+        {
+            if (i == Model.Page)
+            {
+                <span class="current">@i</span>
+            }
+            else
+            {
+                <a href="@PageUrl(i)">@i</a>
+            }
+        }
+
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="@PageUrl(Model.Page + 1)">次へ</a>
+            <a href="@PageUrl(Model.TotalPages)" aria-label="最後のページ">»</a>
+        }
+        else
+        {
+            <span class="disabled">次へ</span>
+            <span class="disabled">»</span>
+        }
+    </nav>
+}

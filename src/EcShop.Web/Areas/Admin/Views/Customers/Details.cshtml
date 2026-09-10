@@ -1,0 +1,127 @@
+@model EcShop.Core.Entities.Customer
+@{
+    var orders = ViewBag.Orders as List<EcShop.Core.Entities.Order> ?? [];
+    var isAdministrator = User.GetAdminRole() == AdminRole.Administrator.ToString();
+}
+
+<div class="page-head">
+    <div>
+        <h1>@Model.Name</h1>
+        <p class="lead small">
+            @Model.Email
+            <span class="badge @(Model.IsActive ? "badge-on" : "badge-off")">@(Model.IsActive ? "有効" : "無効")</span>
+        </p>
+    </div>
+    <a class="btn btn-ghost" asp-area="Admin" asp-controller="Customers" asp-action="Index">一覧へ戻る</a>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start;">
+    <div>
+        <div class="card mb-3">
+            <div class="card-head"><h2>会員情報</h2></div>
+            <div class="card-body">
+                <table class="spec-table" style="margin:0;">
+                    <tr><th>氏名</th><td>@Model.Name @(string.IsNullOrWhiteSpace(Model.NameKana) ? "" : $"（{Model.NameKana}）")</td></tr>
+                    <tr><th>メールアドレス</th><td>@Model.Email</td></tr>
+                    <tr><th>電話番号</th><td>@(Model.Phone ?? "―")</td></tr>
+                    <tr>
+                        <th>ご住所</th>
+                        <td>
+                            @if (string.IsNullOrWhiteSpace(Model.Address1))
+                            {
+                                <span class="faint">未登録</span>
+                            }
+                            else
+                            {
+                                <text>〒@Model.PostalCode @Model.Prefecture@Model.City@Model.Address1 @Model.Address2</text>
+                            }
+                        </td>
+                    </tr>
+                    <tr><th>保有ポイント</th><td class="strong">@Model.PointBalance.ToString("N0") pt</td></tr>
+                    <tr><th>登録日</th><td>@Model.CreatedAt.ToString("yyyy/MM/dd HH:mm")</td></tr>
+                    <tr><th>最終ログイン</th><td>@(Model.LastLoginAt?.ToString("yyyy/MM/dd HH:mm") ?? "―")</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h2>注文履歴（最新 20 件）</h2>
+            </div>
+            @if (orders.Count == 0)
+            {
+                <div class="table-empty">注文はありません。</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr><th>注文番号</th><th>注文日時</th><th class="num">請求金額</th><th class="center">状態</th><th class="center"></th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var o in orders)
+                        {
+                            <tr>
+                                <td class="nowrap">@o.OrderNo</td>
+                                <td class="small nowrap">@o.OrderedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                                <td class="num">￥@o.GrandTotal.ToString("N0")</td>
+                                <td class="center"><span class="badge @OrderWorkflow.BadgeClass(o.Status)">@OrderWorkflow.DisplayName(o.Status)</span></td>
+                                <td class="center"><a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">詳細</a></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div>
+        <div class="card mb-3">
+            <div class="card-head"><h2>アカウント操作</h2></div>
+            <div class="card-body">
+                <form asp-area="Admin" asp-controller="Customers" asp-action="ToggleActive" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="active" value="@((!Model.IsActive).ToString().ToLowerInvariant())" />
+                    <button type="submit" class="btn @(Model.IsActive ? "btn-danger" : "btn-primary") btn-block"
+                            data-confirm="この会員の利用可否を切り替えます。よろしいですか？">
+                        @(Model.IsActive ? "アカウントを無効にする" : "アカウントを有効にする")
+                    </button>
+                </form>
+                <p class="form-hint">無効にすると、この会員はログインできなくなります。</p>
+            </div>
+        </div>
+
+        @if (isAdministrator)
+        {
+            <div class="card">
+                <div class="card-head"><h2>ポイントの調整</h2></div>
+                <div class="card-body">
+                    <form asp-area="Admin" asp-controller="Customers" asp-action="AdjustPoints" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="form-row">
+                            <label for="points">増減ポイント（減らす場合はマイナス）</label>
+                            <input type="number" id="points" name="points" value="100" step="1" required />
+                        </div>
+                        <div class="form-row">
+                            <label for="note">理由</label>
+                            <input type="text" id="note" name="note" maxlength="200" placeholder="お詫びによる付与 など" />
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">ポイントを調整</button>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card">
+                <div class="card-body small muted">
+                    ポイントの調整は管理者権限が必要です。
+                </div>
+            </div>
+        }
+    </div>
+</div>

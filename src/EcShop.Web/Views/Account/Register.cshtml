@@ -1,0 +1,109 @@
+@model RegisterViewModel
+
+<div class="container-narrow">
+    <div class="page-head">
+        <h1>会員登録</h1>
+        <p class="lead small">ご登録は無料です。入力いただいた住所は、注文時のお届け先として自動で登録されます。</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-error">
+                    <ul style="margin:0;">
+                        @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@e.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form asp-action="Register" method="post">
+                @Html.AntiForgeryToken()
+
+                <h3>ログイン情報</h3>
+                <div class="form-row">
+                    <label for="Email">メールアドレス<span class="req">*</span></label>
+                    <input type="email" id="Email" name="Email" value="@Model.Email" autocomplete="username" required />
+                </div>
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="Password">パスワード<span class="req">*</span></label>
+                        <input type="password" id="Password" name="Password" autocomplete="new-password" minlength="8" required />
+                        <p class="form-hint">8 文字以上で設定してください。</p>
+                    </div>
+                    <div class="form-row">
+                        <label for="PasswordConfirm">パスワード（確認）<span class="req">*</span></label>
+                        <input type="password" id="PasswordConfirm" name="PasswordConfirm" autocomplete="new-password" minlength="8" required />
+                    </div>
+                </div>
+
+                <hr class="divider" />
+
+                <h3>お客様情報</h3>
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="Name">氏名<span class="req">*</span></label>
+                        <input type="text" id="Name" name="Name" value="@Model.Name" maxlength="60" required placeholder="山田 太郎" />
+                    </div>
+                    <div class="form-row">
+                        <label for="NameKana">フリガナ</label>
+                        <input type="text" id="NameKana" name="NameKana" value="@Model.NameKana" maxlength="60" placeholder="ヤマダ タロウ" />
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="Phone">電話番号</label>
+                        <input type="tel" id="Phone" name="Phone" value="@Model.Phone" maxlength="20" placeholder="03-1234-5678" />
+                    </div>
+                    <div class="form-row">
+                        <label for="PostalCode">郵便番号（ハイフンなし）</label>
+                        <input type="text" id="PostalCode" name="PostalCode" value="@Model.PostalCode" maxlength="8" data-postal placeholder="1000005" />
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="Prefecture">都道府県</label>
+                        <select id="Prefecture" name="Prefecture">
+                            <option value="">選択してください</option>
+                            @foreach (var pref in Prefectures.All)
+                            {
+                                <option value="@pref" selected="@(Model.Prefecture == pref)">@pref</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label for="City">市区町村</label>
+                        <input type="text" id="City" name="City" value="@Model.City" maxlength="60" placeholder="千代田区" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label for="Address1">番地</label>
+                    <input type="text" id="Address1" name="Address1" value="@Model.Address1" maxlength="100" placeholder="丸の内1-1-1" />
+                </div>
+                <div class="form-row">
+                    <label for="Address2">建物名・部屋番号</label>
+                    <input type="text" id="Address2" name="Address2" value="@Model.Address2" maxlength="100" />
+                </div>
+
+                <hr class="divider" />
+
+                <label class="check">
+                    <input type="checkbox" name="AgreeTerms" value="true" @(Model.AgreeTerms ? "checked" : "") required />
+                    <span>
+                        利用規約およびプライバシーポリシーに同意します。
+                        <span class="small faint">（本サイトは動作検証用のサンプルです。入力された情報はローカルのデータベースにのみ保存されます）</span>
+                    </span>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">この内容で登録する</button>
+            </form>
+
+            <p class="text-center mt-2 mb-0">
+                すでにアカウントをお持ちの方は <a asp-action="Login">ログイン</a>
+            </p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,47 @@
+@model List<EcShop.Core.Entities.Category>
+
+<div class="page-head">
+    <div>
+        <h1>カテゴリ管理</h1>
+        <p class="lead small">大分類とその配下の小分類を管理します。</p>
+    </div>
+    <a class="btn btn-primary" asp-area="Admin" asp-controller="Categories" asp-action="Edit">カテゴリを追加</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th>コード</th>
+                <th>カテゴリ名</th>
+                <th>親カテゴリ</th>
+                <th class="num">表示順</th>
+                <th class="center">状態</th>
+                <th class="center">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td class="small nowrap">@c.Code</td>
+                    <td>@(c.ParentId is null ? "" : "　└ ")<strong>@c.Name</strong></td>
+                    <td class="small">@(c.Parent?.Name ?? "―")</td>
+                    <td class="num">@c.SortOrder</td>
+                    <td class="center"><span class="badge @(c.IsActive ? "badge-on" : "badge-off")">@(c.IsActive ? "有効" : "無効")</span></td>
+                    <td class="center nowrap">
+                        <a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="Categories" asp-action="Edit" asp-route-id="@c.Id">編集</a>
+                        <form asp-area="Admin" asp-controller="Categories" asp-action="Delete" method="post" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@c.Id" />
+                            <button type="submit" class="btn btn-danger btn-sm"
+                                    data-confirm="このカテゴリを削除します。よろしいですか？">削除</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

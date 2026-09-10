@@ -1,0 +1,239 @@
+@model EcShop.Core.Entities.Product
+@{
+    var categories = (ViewBag.Categories as List<EcShop.Core.Entities.Category> ?? [])
+        .Where(c => c.ParentId != null).ToList();
+    var history = ViewBag.StockHistory as List<EcShop.Core.Entities.StockTransaction> ?? [];
+    var isNew = Model.Id == 0;
+
+    string TypeName(StockTransactionType t) => t switch
+    {
+        StockTransactionType.Receive => "入庫",
+        StockTransactionType.Ship => "出庫（注文）",
+        StockTransactionType.Return => "返品・キャンセル戻し",
+        _ => "棚卸調整",
+    };
+}
+
+<div class="page-head">
+    <div>
+        <h1>@(isNew ? "商品の新規登録" : "商品の編集")</h1>
+        @if (!isNew)
+        {
+            <p class="lead small">@Model.Code ／ 最終更新 @Model.UpdatedAt.ToString("yyyy/MM/dd HH:mm")</p>
+        }
+    </div>
+    <div class="flex gap-1">
+        @if (!isNew)
+        {
+            <a class="btn btn-outline" asp-area="" asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" target="_blank" rel="noopener">店頭表示を確認 ↗</a>
+        }
+        <a class="btn btn-ghost" asp-area="Admin" asp-controller="Products" asp-action="Index">一覧へ戻る</a>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-error">
+        <ul style="margin:0;">
+            @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <li>@e.ErrorMessage</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start;">
+    <div class="card">
+        <div class="card-head"><h2>商品情報</h2></div>
+        <div class="card-body">
+            <form asp-area="Admin" asp-controller="Products" asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@Model.Id" />
+
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="Code">商品コード（SKU）<span class="req">*</span></label>
+                        <input type="text" id="Code" name="Code" value="@Model.Code" maxlength="30" required />
+                    </div>
+                    <div class="form-row">
+                        <label for="CategoryId">カテゴリ<span class="req">*</span></label>
+                        <select id="CategoryId" name="CategoryId" required>
+                            <option value="">選択してください</option>
+                            @foreach (var c in categories)
+                            {
+                                <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Parent?.Name &gt; @c.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label for="Name">商品名<span class="req">*</span></label>
+                    <input type="text" id="Name" name="Name" value="@Model.Name" maxlength="120" required />
+                </div>
+
+                <div class="form-row">
+                    <label for="Maker">メーカー</label>
+                    <input type="text" id="Maker" name="Maker" value="@Model.Maker" maxlength="60" />
+                </div>
+
+                <div class="form-row">
+                    <label for="ShortDescription">概要（一覧・検索に使われます）</label>
+                    <input type="text" id="ShortDescription" name="ShortDescription" value="@Model.ShortDescription" maxlength="200" />
+                </div>
+
+                <div class="form-row">
+                    <label for="Description">商品説明</label>
+                    <textarea id="Description" name="Description" style="min-height:180px;">@Model.Description</textarea>
+                </div>
+
+                <hr class="divider" />
+                <h3>価格・数量</h3>
+
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="UnitPrice">税抜単価（円）<span class="req">*</span></label>
+                        <input type="number" id="UnitPrice" name="UnitPrice" value="@Model.UnitPrice.ToString("0")" min="0" step="1" required />
+                    </div>
+                    <div class="form-row">
+                        <label for="ListPrice">参考価格（税抜・任意）</label>
+                        <input type="number" id="ListPrice" name="ListPrice" value="@(Model.ListPrice?.ToString("0"))" min="0" step="1" />
+                        <p class="form-hint">税抜単価より高い場合のみ、打ち消し価格として表示します。</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="TaxRate">消費税率<span class="req">*</span></label>
+                        <select id="TaxRate" name="TaxRate" required>
+                            <option value="0.10" selected="@(Model.TaxRate == 0.10m)">標準税率 10%</option>
+                            <option value="0.08" selected="@(Model.TaxRate == 0.08m)">軽減税率 8%（飲食料品）</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label for="MaxOrderQty">1 回の注文での上限数<span class="req">*</span></label>
+                        <input type="number" id="MaxOrderQty" name="MaxOrderQty" value="@Model.MaxOrderQty" min="1" max="99" required />
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="SafetyStockQty">安全在庫（この数以下で警告）</label>
+                        <input type="number" id="SafetyStockQty" name="SafetyStockQty" value="@Model.SafetyStockQty" min="0" max="9999" />
+                    </div>
+                    <div class="form-row">
+                        <label for="StockQty">@(isNew ? "初期在庫数" : "現在の在庫数")</label>
+                        @if (isNew)
+                        {
+                            <input type="number" id="StockQty" name="StockQty" value="@Model.StockQty" min="0" max="99999" />
+                            <p class="form-hint">登録時に入庫として記録されます。</p>
+                        }
+                        else
+                        {
+                            <input type="number" id="StockQty" value="@Model.StockQty" disabled />
+                            <p class="form-hint">在庫は右側の「在庫の入出庫」から更新してください。</p>
+                        }
+                    </div>
+                </div>
+
+                <hr class="divider" />
+                <h3>表示設定</h3>
+
+                <div class="form-row">
+                    <label for="ImageUrl">画像 URL（未指定なら自動生成した画像を表示）</label>
+                    <input type="text" id="ImageUrl" name="ImageUrl" value="@Model.ImageUrl" maxlength="200" placeholder="/images/products/sample.png" />
+                </div>
+
+                <label class="check">
+                    <input type="checkbox" name="IsPublished" value="true" @(Model.IsPublished ? "checked" : "") />
+                    <span>ショップに公開する</span>
+                </label>
+                <label class="check">
+                    <input type="checkbox" name="IsFeatured" value="true" @(Model.IsFeatured ? "checked" : "") />
+                    <span>トップページの「おすすめ商品」に表示する</span>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">保存する</button>
+                    <a class="btn btn-outline" asp-area="Admin" asp-controller="Products" asp-action="Index">キャンセル</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div>
+        @if (!isNew)
+        {
+            <div class="card mb-3">
+                <div class="card-head"><h2>在庫の入出庫</h2></div>
+                <div class="card-body">
+                    <div class="stat mb-2" style="border:0;padding:0;">
+                        <div class="label">現在の在庫</div>
+                        <div class="value">@Model.StockQty</div>
+                    </div>
+                    <form asp-area="Admin" asp-controller="Products" asp-action="Stock" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="form-row">
+                            <label for="type">種別</label>
+                            <select id="type" name="type">
+                                <option value="@((int)StockTransactionType.Receive)">入庫</option>
+                                <option value="@((int)StockTransactionType.Adjust)">棚卸調整</option>
+                                <option value="@((int)StockTransactionType.Return)">返品による戻し</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label for="quantity">増減数（減らす場合はマイナス）</label>
+                            <input type="number" id="quantity" name="quantity" value="10" step="1" required />
+                        </div>
+                        <div class="form-row">
+                            <label for="note">メモ</label>
+                            <input type="text" id="note" name="note" maxlength="200" placeholder="仕入先からの入荷 など" />
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">在庫を更新</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2>在庫履歴（最新 20 件）</h2></div>
+                @if (history.Count == 0)
+                {
+                    <div class="table-empty">履歴はありません。</div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="data" style="font-size:12px;">
+                            <thead>
+                            <tr><th>日時</th><th>種別</th><th class="num">増減</th><th class="num">残</th></tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var h in history)
+                            {
+                                <tr title="@h.Note">
+                                    <td class="nowrap">@h.CreatedAt.ToString("M/d HH:mm")</td>
+                                    <td>@TypeName(h.Type)</td>
+                                    <td class="num" style="color:@(h.Quantity >= 0 ? "var(--ok)" : "var(--danger)");">
+                                        @(h.Quantity >= 0 ? "+" : "")@h.Quantity
+                                    </td>
+                                    <td class="num">@h.BalanceAfter</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="card">
+                <div class="card-body small muted">
+                    商品を登録すると、この欄で在庫の入出庫と履歴を確認できるようになります。
+                </div>
+            </div>
+        }
+    </div>
+</div>

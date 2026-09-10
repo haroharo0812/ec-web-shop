@@ -1,0 +1,68 @@
+@{
+    Layout = null;
+    var error = ViewBag.Error as string;
+    var loginId = ViewBag.LoginId as string;
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>管理画面ログイン | @ViewData.SiteName()</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" href="~/favicon.ico" />
+</head>
+<body style="background:#16222c;">
+<div style="min-height:100vh;display:grid;place-items:center;padding:24px;">
+    <div style="width:min(420px,100%);">
+        <div class="text-center mb-3" style="color:#fff;">
+            <div style="font-size:24px;font-weight:800;">@ViewData.SiteName()</div>
+            <div class="small" style="color:#8fa5b6;letter-spacing:.16em;">BACK OFFICE</div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h1 style="font-size:18px;">管理画面ログイン</h1>
+
+                @if (!string.IsNullOrEmpty(error))
+                {
+                    <div class="alert alert-error">@error</div>
+                }
+
+                <form asp-area="Admin" asp-controller="Auth" asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                    <div class="form-row">
+                        <label for="loginId">ログイン ID<span class="req">*</span></label>
+                        <input type="text" id="loginId" name="loginId" value="@loginId" autocomplete="username" required autofocus />
+                    </div>
+                    <div class="form-row">
+                        <label for="password">パスワード<span class="req">*</span></label>
+                        <input type="password" id="password" name="password" autocomplete="current-password" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg btn-block">ログイン</button>
+                </form>
+
+                <hr class="divider" />
+
+                <p class="small muted mb-1">動作確認用のアカウント</p>
+                <table class="data" style="font-size:12px;">
+                    <thead><tr><th>ログイン ID</th><th>パスワード</th><th>権限</th></tr></thead>
+                    <tbody>
+                    <tr><td><code>admin</code></td><td><code>Admin#12345</code></td><td>管理者（全操作）</td></tr>
+                    <tr><td><code>staff</code></td><td><code>Staff#12345</code></td><td>運用担当（設定変更を除く）</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p class="text-center small mt-2">
+            <a href="@Url.Action("Index", "Home", new { area = "" })" style="color:#8fa5b6;">← ショップへ戻る</a>
+        </p>
+    </div>
+</div>
+</body>
+</html>

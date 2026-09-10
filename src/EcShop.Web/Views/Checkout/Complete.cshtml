@@ -1,0 +1,90 @@
+@model EcShop.Core.Entities.Order
+
+<div class="container">
+    <ol class="steps">
+        <li class="done"><span class="no">1</span>お届け先・お支払い</li>
+        <li class="done"><span class="no">2</span>ご注文内容の確認</li>
+        <li class="current"><span class="no">3</span>完了</li>
+    </ol>
+
+    <div class="card mb-3">
+        <div class="card-body text-center">
+            <div style="font-size:44px;line-height:1;">✅</div>
+            <h1 class="mt-2">ご注文ありがとうございました</h1>
+            <p class="muted">
+                注文番号 <strong style="font-size:17px;color:var(--ink);">@Model.OrderNo</strong><br />
+                ご注文内容はマイページの注文履歴からいつでもご確認いただけます。
+            </p>
+            <div class="flex gap-1 justify-center flex-wrap" style="justify-content:center;">
+                <a class="btn btn-primary" asp-controller="Account" asp-action="OrderDetail" asp-route-id="@Model.Id">注文の詳細を見る</a>
+                <a class="btn btn-outline" asp-controller="Products" asp-action="Index">買い物を続ける</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="cart-layout">
+        <div>
+            <div class="card mb-3">
+                <div class="card-head"><h2>ご注文商品</h2></div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th>商品</th>
+                            <th class="num">単価（税抜）</th>
+                            <th class="num">数量</th>
+                            <th class="num">小計（税抜）</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">@item.ProductName</a>
+                                    <div class="small faint">@item.ProductCode</div>
+                                </td>
+                                <td class="num">@item.UnitPrice.ToString("N0") 円</td>
+                                <td class="num">@item.Quantity</td>
+                                <td class="num">@item.LineAmountExcludingTax.ToString("N0") 円</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2>お届け先・お支払い</h2></div>
+                <div class="card-body">
+                    <table class="spec-table" style="margin:0;">
+                        <tr><th>お届け先</th><td>@Model.ShipToName 様<br />@Model.ShipToFullAddress</td></tr>
+                        <tr><th>配送方法</th><td>@Model.ShippingMethodName</td></tr>
+                        <tr><th>希望お届け日</th><td>@(Model.DesiredDeliveryDate?.ToString("yyyy年M月d日") ?? "指定なし")</td></tr>
+                        <tr><th>お支払い方法</th><td>@Model.PaymentMethodName</td></tr>
+                        <tr><th>ご注文日時</th><td>@Model.OrderedAt.ToString("yyyy年M月d日 HH:mm")</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="card mb-3">
+                <div class="card-head"><h2>お支払い金額</h2></div>
+                <div class="card-body">
+                    <partial name="_OrderAmounts" model="Model" />
+                </div>
+            </div>
+
+            @if (Model.Payment is { } payment)
+            {
+                <div class="card">
+                    <div class="card-head"><h2>お支払い状況</h2></div>
+                    <div class="card-body">
+                        <partial name="_PaymentStatus" model="payment" />
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

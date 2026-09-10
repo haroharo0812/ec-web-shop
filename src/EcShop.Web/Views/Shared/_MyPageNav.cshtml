@@ -1,0 +1,13 @@
+@{
+    var action = (ViewContext.RouteData.Values["action"] as string ?? "").ToLowerInvariant();
+    string Active(params string[] names) => names.Contains(action) ? "active" : "";
+}
+<ul class="mypage-nav">
+    <li><a class="@Active("index")" asp-controller="Account" asp-action="Index">マイページトップ</a></li>
+    <li><a class="@Active("orders", "orderdetail")" asp-controller="Account" asp-action="Orders">注文履歴</a></li>
+    <li><a class="@Active("favorites")" asp-controller="Account" asp-action="Favorites">お気に入り</a></li>
+    <li><a class="@Active("points")" asp-controller="Account" asp-action="Points">ポイント履歴</a></li>
+    <li><a class="@Active("addresses", "addressedit")" asp-controller="Account" asp-action="Addresses">お届け先の管理</a></li>
+    <li><a class="@Active("profile")" asp-controller="Account" asp-action="Profile">会員情報の変更</a></li>
+    <li><a class="@Active("password")" asp-controller="Account" asp-action="Password">パスワードの変更</a></li>
+</ul>

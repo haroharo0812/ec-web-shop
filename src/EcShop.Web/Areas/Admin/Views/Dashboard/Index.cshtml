@@ -1,0 +1,137 @@
+@model EcShop.Core.Services.AdminDashboard
+@{
+    var maxSales = Model.DailySales.Count == 0 ? 1m : Math.Max(1m, Model.DailySales.Max(d => d.Amount));
+}
+
+<div class="page-head">
+    <div>
+        <h1>ダッシュボード</h1>
+        <p class="lead small">@DateTime.Now.ToString("yyyy年M月d日（ddd） HH:mm") 現在</p>
+    </div>
+    <a class="btn btn-outline" asp-area="Admin" asp-controller="Orders" asp-action="Index">受注一覧を開く</a>
+</div>
+
+<div class="stat-grid mb-3">
+    <div class="stat">
+        <div class="label">本日の売上</div>
+        <div class="value">￥@Model.TodaySales.ToString("N0")</div>
+        <div class="sub">@Model.TodayOrders 件の受注</div>
+    </div>
+    <div class="stat">
+        <div class="label">今月の売上</div>
+        <div class="value">￥@Model.MonthSales.ToString("N0")</div>
+        <div class="sub">@Model.MonthOrders 件の受注</div>
+    </div>
+    <div class="stat">
+        <div class="label">未処理の受注</div>
+        <div class="value">@Model.PendingOrders</div>
+        <div class="sub">出荷準備中 @Model.PreparingOrders 件</div>
+    </div>
+    <div class="stat">
+        <div class="label">会員数</div>
+        <div class="value">@Model.CustomerCount</div>
+        <div class="sub">公開商品 @Model.PublishedProductCount 件</div>
+    </div>
+    <div class="stat">
+        <div class="label">要対応</div>
+        <div class="value">@(Model.PendingReviews + Model.OpenInquiries)</div>
+        <div class="sub">レビュー承認 @Model.PendingReviews ／ 問い合わせ @Model.OpenInquiries</div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-head">
+        <h2>直近 14 日の売上推移</h2>
+        <span class="small faint">キャンセル・返金を除く受注ベース</span>
+    </div>
+    <div class="card-body">
+        <div class="bar-chart">
+            @foreach (var d in Model.DailySales)
+            {
+                var h = (double)(d.Amount / maxSales) * 100;
+                <div class="bar" style="height:@(h.ToString("0.#"))%;"
+                     title="@d.Date.ToString("M/d")：￥@d.Amount.ToString("N0")（@d.OrderCount 件）"></div>
+            }
+        </div>
+        <div class="bar-labels">
+            @foreach (var d in Model.DailySales)
+            {
+                <span>@d.Date.ToString("M/d")</span>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-head">
+            <h2>直近の受注</h2>
+            <a class="small" asp-area="Admin" asp-controller="Orders" asp-action="Index">すべて見る →</a>
+        </div>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr><th>注文番号</th><th>会員</th><th class="num">金額</th><th class="center">状態</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr>
+                        <td class="nowrap">
+                            <a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNo</a>
+                            <div class="small faint">@o.OrderedAt.ToString("M/d HH:mm")</div>
+                        </td>
+                        <td>@(o.Customer?.Name ?? "―")</td>
+                        <td class="num">￥@o.GrandTotal.ToString("N0")</td>
+                        <td class="center"><span class="badge @OrderWorkflow.BadgeClass(o.Status)">@OrderWorkflow.DisplayName(o.Status)</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>在庫が少ない商品</h2>
+            <a class="small" asp-area="Admin" asp-controller="Products" asp-action="Index">商品一覧 →</a>
+        </div>
+        @if (Model.LowStockProducts.Count == 0)
+        {
+            <div class="table-empty">在庫僅少の商品はありません。</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr><th>商品</th><th>カテゴリ</th><th class="num">在庫</th><th class="num">安全在庫</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var p in Model.LowStockProducts)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-area="Admin" asp-controller="Products" asp-action="Edit" asp-route-id="@p.Id">@p.Name</a>
+                                <div class="small faint">@p.Code</div>
+                            </td>
+                            <td class="small">@(p.Category?.Name ?? "―")</td>
+                            <td class="num">
+                                @if (p.StockQty <= 0)
+                                {
+                                    <span class="badge badge-refunded">0</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-preparing">@p.StockQty</span>
+                                }
+                            </td>
+                            <td class="num">@p.SafetyStockQty</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

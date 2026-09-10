@@ -1,0 +1,51 @@
+@model EcShop.Core.Entities.Order
+<ul class="summary-list">
+    <li>
+        <span class="label">商品計（税抜）</span>
+        <span class="value">@Model.SubtotalExcludingTax.ToString("N0") 円</span>
+    </li>
+    @if (Model.CouponDiscount > 0)
+    {
+        <li class="minus">
+            <span class="label">クーポン割引@(string.IsNullOrEmpty(Model.CouponCode) ? "" : $"（{Model.CouponCode}）")</span>
+            <span class="value">− @Model.CouponDiscount.ToString("N0") 円</span>
+        </li>
+    }
+    @if (Model.Tax8 > 0)
+    {
+        <li><span class="label">消費税（8%）</span><span class="value">@Model.Tax8.ToString("N0") 円</span></li>
+    }
+    @if (Model.Tax10 > 0)
+    {
+        <li><span class="label">消費税（10%）</span><span class="value">@Model.Tax10.ToString("N0") 円</span></li>
+    }
+    <li>
+        <span class="label">送料（@Model.ShippingMethodName）</span>
+        <span class="value">
+            @if (Model.ShippingFee <= 0)
+            {
+                <span class="badge badge-completed">無料</span>
+            }
+            else
+            {
+                <text>@Model.ShippingFee.ToString("N0") 円</text>
+            }
+        </span>
+    </li>
+    @if (Model.PaymentFee > 0)
+    {
+        <li><span class="label">決済手数料（@Model.PaymentMethodName）</span><span class="value">@Model.PaymentFee.ToString("N0") 円</span></li>
+    }
+    @if (Model.PointsUsed > 0)
+    {
+        <li class="minus"><span class="label">ポイント利用</span><span class="value">− @Model.PointsUsed.ToString("N0") 円</span></li>
+    }
+    <li class="total">
+        <span class="label">お支払い合計（税込）</span>
+        <span class="value">￥@Model.GrandTotal.ToString("N0")</span>
+    </li>
+</ul>
+@if (Model.PointsEarned > 0)
+{
+    <p class="small faint mt-1 mb-0">獲得ポイント：@Model.PointsEarned.ToString("N0") pt</p>
+}

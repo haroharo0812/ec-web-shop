@@ -1,0 +1,69 @@
+@model PagedResult<EcShop.Core.Entities.Order>
+
+<div class="container">
+    <div class="page-head">
+        <h1>注文履歴</h1>
+        @if (Model.TotalCount > 0)
+        {
+            <p class="lead small">@Model.TotalCount 件中 @Model.FirstItemIndex〜@Model.LastItemIndex 件を表示</p>
+        }
+    </div>
+
+    <div class="mypage-layout">
+        <aside><partial name="_MyPageNav" /></aside>
+
+        <div>
+            @if (Model.TotalCount == 0)
+            {
+                <div class="card empty-state">
+                    <span class="ico">📦</span>
+                    <p>まだご注文はありません。</p>
+                    <a class="btn btn-primary" asp-controller="Products" asp-action="Index">商品を探す</a>
+                </div>
+            }
+            else
+            {
+                foreach (var o in Model.Items)
+                {
+                    <div class="card mb-3">
+                        <div class="card-head">
+                            <div>
+                                <span class="badge @OrderWorkflow.BadgeClass(o.Status)">@OrderWorkflow.DisplayName(o.Status)</span>
+                                <strong style="margin-left:8px;">@o.OrderNo</strong>
+                                <span class="small faint">／ @o.OrderedAt.ToString("yyyy年M月d日 HH:mm")</span>
+                            </div>
+                            <a class="btn btn-outline btn-sm" asp-action="OrderDetail" asp-route-id="@o.Id">注文詳細</a>
+                        </div>
+                        <div class="card-body">
+                            <div class="grid grid-2" style="align-items:start;">
+                                <div>
+                                    @foreach (var item in o.Items.Take(3))
+                                    {
+                                        <div class="flex justify-between gap-1 small mb-1">
+                                            <span>@item.ProductName<span class="faint"> × @item.Quantity</span></span>
+                                            <span class="num nowrap">@item.LineAmountExcludingTax.ToString("N0") 円</span>
+                                        </div>
+                                    }
+                                    @if (o.Items.Count > 3)
+                                    {
+                                        <div class="small faint">ほか @(o.Items.Count - 3) 点</div>
+                                    }
+                                </div>
+                                <div>
+                                    <table class="spec-table" style="margin:0;">
+                                        <tr><th>お届け先</th><td>@o.ShipToName 様 ／ @o.ShipToPrefecture@o.ShipToCity</td></tr>
+                                        <tr><th>配送方法</th><td>@o.ShippingMethodName @(string.IsNullOrEmpty(o.TrackingNo) ? "" : $"（追跡番号 {o.TrackingNo}）")</td></tr>
+                                        <tr><th>お支払い</th><td>@o.PaymentMethodName</td></tr>
+                                        <tr><th>合計金額</th><td class="strong">￥@o.GrandTotal.ToString("N0")</td></tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <partial name="_Pager" model="PagerViewModel.From(Model)" />
+            }
+        </div>
+    </div>
+</div>

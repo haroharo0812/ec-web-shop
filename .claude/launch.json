@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ecshop",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/EcShop.Web/EcShop.Web.csproj", "--launch-profile", "EcShop (HTTP only)"],
+      "port": 5280,
+      "url": "http://localhost:5280"
+    }
+  ]
+}

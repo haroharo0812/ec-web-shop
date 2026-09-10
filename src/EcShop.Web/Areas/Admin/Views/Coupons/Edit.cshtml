@@ -1,0 +1,103 @@
+@model EcShop.Core.Entities.Coupon
+
+<div class="page-head">
+    <h1>@(Model.Id == 0 ? "クーポンの新規登録" : "クーポンの編集")</h1>
+    <a class="btn btn-ghost" asp-area="Admin" asp-controller="Coupons" asp-action="Index">一覧へ戻る</a>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-error">
+        <ul style="margin:0;">
+            @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <li>@e.ErrorMessage</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="card" style="max-width:760px;">
+    <div class="card-body">
+        <form asp-area="Admin" asp-controller="Coupons" asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <input type="hidden" name="UsedCount" value="@Model.UsedCount" />
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="Code">クーポンコード<span class="req">*</span></label>
+                    <input type="text" id="Code" name="Code" value="@Model.Code" maxlength="30" required placeholder="WELCOME500" />
+                    <p class="form-hint">英数字で入力してください（自動的に大文字に変換されます）。</p>
+                </div>
+                <div class="form-row">
+                    <label for="Name">名称<span class="req">*</span></label>
+                    <input type="text" id="Name" name="Name" value="@Model.Name" maxlength="80" required />
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="DiscountType">割引方式<span class="req">*</span></label>
+                    <select id="DiscountType" name="DiscountType" required>
+                        <option value="@((int)DiscountType.FixedAmount)" selected="@(Model.DiscountType == DiscountType.FixedAmount)">定額割引（円）</option>
+                        <option value="@((int)DiscountType.Percentage)" selected="@(Model.DiscountType == DiscountType.Percentage)">定率割引（％）</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label for="DiscountValue">割引値<span class="req">*</span></label>
+                    <input type="number" id="DiscountValue" name="DiscountValue" value="@Model.DiscountValue.ToString("0.##")" min="0" step="1" required />
+                    <p class="form-hint">定額なら円、定率なら％で入力します。</p>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="MinOrderAmount">利用可能な最低注文金額（税抜・円）</label>
+                    <input type="number" id="MinOrderAmount" name="MinOrderAmount" value="@Model.MinOrderAmount.ToString("0")" min="0" step="100" />
+                </div>
+                <div class="form-row">
+                    <label for="MaxDiscountAmount">割引上限額（円・定率のとき／0 は上限なし）</label>
+                    <input type="number" id="MaxDiscountAmount" name="MaxDiscountAmount" value="@Model.MaxDiscountAmount.ToString("0")" min="0" step="100" />
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="ValidFrom">有効期間（開始）<span class="req">*</span></label>
+                    <input type="date" id="ValidFrom" name="ValidFrom" value="@Model.ValidFrom.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="form-row">
+                    <label for="ValidTo">有効期間（終了）<span class="req">*</span></label>
+                    <input type="date" id="ValidTo" name="ValidTo" value="@Model.ValidTo.ToString("yyyy-MM-dd")" required />
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="UsageLimit">全体の利用可能回数（0 は無制限）</label>
+                    <input type="number" id="UsageLimit" name="UsageLimit" value="@Model.UsageLimit" min="0" step="1" />
+                </div>
+                <div class="form-row">
+                    <label for="PerCustomerLimit">1 会員あたりの利用回数（0 は無制限）</label>
+                    <input type="number" id="PerCustomerLimit" name="PerCustomerLimit" value="@Model.PerCustomerLimit" min="0" step="1" />
+                </div>
+            </div>
+
+            <label class="check">
+                <input type="checkbox" name="IsActive" value="true" @(Model.IsActive ? "checked" : "") />
+                <span>このクーポンを有効にする</span>
+            </label>
+
+            @if (Model.Id > 0)
+            {
+                <p class="small faint">これまでの利用回数：@Model.UsedCount 回</p>
+            }
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">保存する</button>
+                <a class="btn btn-outline" asp-area="Admin" asp-controller="Coupons" asp-action="Index">キャンセル</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,116 @@
+@model MyPageViewModel
+@{
+    var c = Model.Customer;
+}
+
+<div class="container">
+    <div class="page-head">
+        <h1>マイページ</h1>
+        <p class="lead small">@c.Name さん（@c.Email）</p>
+    </div>
+
+    <div class="mypage-layout">
+        <aside><partial name="_MyPageNav" /></aside>
+
+        <div>
+            <div class="stat-grid mb-3">
+                <div class="stat">
+                    <div class="label">保有ポイント</div>
+                    <div class="value">@c.PointBalance.ToString("N0") <span style="font-size:13px;">pt</span></div>
+                    <div class="sub"><a asp-action="Points">履歴を見る</a></div>
+                </div>
+                <div class="stat">
+                    <div class="label">ご注文回数</div>
+                    <div class="value">@Model.OrderCount <span style="font-size:13px;">件</span></div>
+                    <div class="sub"><a asp-action="Orders">注文履歴</a></div>
+                </div>
+                <div class="stat">
+                    <div class="label">累計ご購入金額</div>
+                    <div class="value">￥@Model.LifetimeAmount.ToString("N0")</div>
+                    <div class="sub">キャンセル分を除く</div>
+                </div>
+                <div class="stat">
+                    <div class="label">お気に入り</div>
+                    <div class="value">@Model.FavoriteCount <span style="font-size:13px;">件</span></div>
+                    <div class="sub"><a asp-action="Favorites">一覧を見る</a></div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-head">
+                    <h2>最近のご注文</h2>
+                    <a class="small" asp-action="Orders">すべて見る →</a>
+                </div>
+                @if (Model.RecentOrders.Count == 0)
+                {
+                    <div class="table-empty">まだご注文はありません。</div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="data">
+                            <thead>
+                            <tr>
+                                <th>注文番号</th>
+                                <th>注文日</th>
+                                <th>商品</th>
+                                <th class="num">金額</th>
+                                <th class="center">状態</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var o in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td class="nowrap"><a asp-action="OrderDetail" asp-route-id="@o.Id">@o.OrderNo</a></td>
+                                    <td class="nowrap">@o.OrderedAt.ToString("yyyy/MM/dd")</td>
+                                    <td>
+                                        @(o.Items.FirstOrDefault()?.ProductName ?? "―")
+                                        @if (o.Items.Count > 1)
+                                        {
+                                            <span class="faint small">ほか @(o.Items.Count - 1) 点</span>
+                                        }
+                                    </td>
+                                    <td class="num">￥@o.GrandTotal.ToString("N0")</td>
+                                    <td class="center"><span class="badge @OrderWorkflow.BadgeClass(o.Status)">@OrderWorkflow.DisplayName(o.Status)</span></td>
+                                    <td class="nowrap"><a class="btn btn-outline btn-sm" asp-action="OrderDetail" asp-route-id="@o.Id">詳細</a></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>ご登録情報</h2>
+                    <a class="small" asp-action="Profile">変更する</a>
+                </div>
+                <div class="card-body">
+                    <table class="spec-table" style="margin:0;">
+                        <tr><th>氏名</th><td>@c.Name @(string.IsNullOrWhiteSpace(c.NameKana) ? "" : $"（{c.NameKana}）")</td></tr>
+                        <tr><th>メールアドレス</th><td>@c.Email</td></tr>
+                        <tr><th>電話番号</th><td>@(c.Phone ?? "―")</td></tr>
+                        <tr>
+                            <th>ご住所</th>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(c.Address1))
+                                {
+                                    <span class="faint">未登録</span>
+                                }
+                                else
+                                {
+                                    <text>〒@c.PostalCode @c.Prefecture@c.City@c.Address1 @c.Address2</text>
+                                }
+                            </td>
+                        </tr>
+                        <tr><th>お届け先の登録数</th><td>@Model.AddressCount 件 <a class="small" asp-action="Addresses">管理する</a></td></tr>
+                        <tr><th>ご登録日</th><td>@c.CreatedAt.ToString("yyyy年M月d日")</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

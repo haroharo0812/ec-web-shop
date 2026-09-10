@@ -1,0 +1,156 @@
+@{
+    var siteName = ViewData.SiteName();
+    var categories = ViewData.HeaderCategories();
+    var cartCount = ViewData.CartItemCount();
+    var customerName = User.GetDisplayName();
+    var isLoggedIn = User.GetCustomerId() is not null;
+    var currentController = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLowerInvariant();
+}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is null ? siteName : $"{ViewData["Title"]} | {siteName}")</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" href="~/favicon.ico" />
+</head>
+<body>
+<header class="site-header">
+    <div class="container header-main">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark">C</span>
+            <span>
+                @siteName
+                <span class="brand-sub">ONLINE STORE</span>
+            </span>
+        </a>
+
+        <div class="header-search">
+            <form class="search-box" asp-controller="Products" asp-action="Index" method="get" role="search">
+                <input type="search" name="keyword" value="@(ViewData["Keyword"] as string)"
+                       placeholder="商品名・メーカー・商品コードで検索" aria-label="商品検索" />
+                <button type="submit">検索</button>
+            </form>
+        </div>
+
+        <nav class="header-actions" aria-label="アカウント">
+            @if (isLoggedIn)
+            {
+                <a class="header-link" asp-controller="Account" asp-action="Index">
+                    <span class="ico">👤</span>
+                    <strong>マイページ</strong>
+                    <span class="faint">@customerName さん</span>
+                </a>
+                <a class="header-link" asp-controller="Account" asp-action="Favorites">
+                    <span class="ico">♡</span>
+                    <strong>お気に入り</strong>
+                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
+                    <button type="submit" class="header-link" style="border:0;background:none;cursor:pointer;font-family:inherit;">
+                        <span class="ico">⏻</span>
+                        <strong>ログアウト</strong>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <a class="header-link" asp-controller="Account" asp-action="Login">
+                    <span class="ico">👤</span>
+                    <strong>ログイン</strong>
+                </a>
+                <a class="header-link" asp-controller="Account" asp-action="Register">
+                    <span class="ico">✎</span>
+                    <strong>会員登録</strong>
+                </a>
+            }
+            <a class="header-link cart-badge" asp-controller="Cart" asp-action="Index">
+                <span class="ico">🛒</span>
+                <strong>カート</strong>
+                @if (cartCount > 0)
+                {
+                    <span class="count">@cartCount</span>
+                }
+            </a>
+        </nav>
+    </div>
+
+    <nav class="header-nav" aria-label="カテゴリ">
+        <div class="container">
+            <ul>
+                <li><a class="@(currentController == "home" ? "active" : "")" asp-controller="Home" asp-action="Index">トップ</a></li>
+                <li><a class="@(currentController == "products" ? "active" : "")" asp-controller="Products" asp-action="Index">すべての商品</a></li>
+                @foreach (var c in categories)
+                {
+                    <li><a asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.Id">@c.Name</a></li>
+                }
+                <li><a asp-controller="Home" asp-action="Guide">ご利用ガイド</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">お問い合わせ</a></li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<main class="page">
+    <div class="container">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="alert alert-ok">@ok</div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-error">@err</div>
+        }
+        @if (TempData["Info"] is string info)
+        {
+            <div class="alert alert-info">@info</div>
+        }
+    </div>
+    @RenderBody()
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div>
+                <h4>@siteName について</h4>
+                <p class="small" style="color:#9fb0bd;">
+                    ローカル環境での動作検証を目的に構築した、製品販売サイトのサンプルです。
+                    掲載している商品・価格・レビューはすべて架空のデータです。
+                </p>
+            </div>
+            <div>
+                <h4>ショッピング</h4>
+                <ul>
+                    <li><a asp-controller="Products" asp-action="Index">すべての商品</a></li>
+                    <li><a asp-controller="Cart" asp-action="Index">買い物かご</a></li>
+                    <li><a asp-controller="Account" asp-action="Orders">注文履歴</a></li>
+                    <li><a asp-controller="Account" asp-action="Favorites">お気に入り</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>ご案内</h4>
+                <ul>
+                    <li><a asp-controller="Home" asp-action="Guide">ご利用ガイド</a></li>
+                    <li><a asp-controller="Home" asp-action="Guide" asp-fragment="shipping">配送・送料について</a></li>
+                    <li><a asp-controller="Home" asp-action="Guide" asp-fragment="payment">お支払い方法</a></li>
+                    <li><a asp-controller="Home" asp-action="Contact">お問い合わせ</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>運営</h4>
+                <ul>
+                    <li><a asp-area="Admin" asp-controller="Auth" asp-action="Login">管理画面</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-note">
+            © @DateTime.Now.Year @siteName — 検証用サンプルサイト（実際の販売は行いません）
+        </div>
+    </div>
+</footer>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,53 @@
+@{
+    var token = ViewBag.Token as string;
+    var payment = ViewBag.Payment as EcShop.Core.Entities.Payment;
+}
+
+<div class="container">
+    <ol class="steps">
+        <li class="done"><span class="no">1</span>お届け先・お支払い</li>
+        <li class="current"><span class="no">2</span>本人認証</li>
+        <li><span class="no">3</span>完了</li>
+    </ol>
+
+    <div class="tds-shell">
+        <div class="tds-bank">
+            <div class="name">SandboxPay 本人認証サービス</div>
+            <div class="sub">3-D SECURE / VERIFIED BY SANDBOX</div>
+        </div>
+
+        <div class="card" style="border-radius:0 0 var(--radius) var(--radius);border-top:0;">
+            <div class="card-body">
+                <p>
+                    カード発行会社による本人認証です。ご本人であることを確認するため、
+                    下のボタンで認証を完了してください。
+                </p>
+
+                <table class="spec-table" style="margin:0 0 16px;">
+                    <tr><th>ご注文番号</th><td>@(payment?.Order?.OrderNo ?? "―")</td></tr>
+                    <tr><th>ご請求金額</th><td class="strong">￥@(payment?.Amount.ToString("N0") ?? "0")</td></tr>
+                    <tr><th>カード</th><td>@(payment?.MaskedCard ?? "―")</td></tr>
+                </table>
+
+                <div class="alert alert-info small" style="padding:9px 12px;">
+                    これは動作検証用の疑似認証画面です。実際のカード会社へは接続していません。
+                    どちらのボタンを押しても料金は発生しません。
+                </div>
+
+                <form asp-controller="Payments" asp-action="ThreeDSecure" asp-route-token="@token" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" name="approved" value="true" class="btn btn-primary btn-lg btn-block">
+                        認証を完了する
+                    </button>
+                    <button type="submit" name="approved" value="false" class="btn btn-outline btn-block mt-1">
+                        認証に失敗させる（検証用）
+                    </button>
+                </form>
+
+                <p class="small faint text-center mt-2 mb-0">
+                    認証に失敗した場合、ご注文は取り消され、カートの内容はそのまま残ります。
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
