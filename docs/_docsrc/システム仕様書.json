@@ -1,0 +1,5625 @@
+{
+ "system": "EC Web Shop(Claude Store)",
+ "doc": "システム仕様書",
+ "subtitle": "製品販売 Web サイト。購入者向けショップと管理画面を ASP.NET Core 10 MVC + EF Core 10 + SQL Server で実装し、疑似決済会社との決済連携を備える",
+ "out": "../システム仕様書.pdf",
+ "cover": [
+  [
+   "版数",
+   "第 1.0 版"
+  ],
+  [
+   "発行日",
+   "2026-10-25"
+  ],
+  [
+   "対象",
+   "EC Web Shop(EcShop.Web / EcShop.Core、net10.0)"
+  ],
+  [
+   "動作環境",
+   "Windows ・ .NET 10 SDK ・ SQL Server LocalDB 専用インスタンス (localdb)\\EcShop ・ Chromium 系/Firefox"
+  ]
+ ],
+ "chapters": [
+  {
+   "title": "システム概要",
+   "sections": [
+    {
+     "title": "目的と範囲",
+     "break": false,
+     "blocks": [
+      {
+       "p": "ローカル環境で動作検証を行うための製品販売 Web サイト。購入者向けショップ(/)と管理画面(/admin)を 1 つの ASP.NET Core アプリで提供し、専用の SQL Server LocalDB インスタンスにデータを保持する。決済は PSP 非依存の IPaymentGateway と同梱の疑似決済会社で実装する。"
+      },
+      {
+       "items": [
+        [
+         "範囲",
+         "カタログ・かご・注文・決済(カード/3-D セキュア/コンビニ/銀行振込/代引)・会員・レビュー・お問い合わせ・管理画面一式・売上集計・CSV。"
+        ],
+        [
+         "対象外",
+         "実在の決済代行会社・カードネットワークへの接続、メール送信、配送業者連携(追跡番号は手入力)、商品画像のアップロード、ポイント有効期限、明細単位の一部返金、多言語・多通貨、かご投入時の在庫予約。"
+        ],
+        [
+         "前提",
+         "Windows 上の単一プロセス(dotnet run)。単一利用者での検証を想定するが、在庫引き当ては条件付き UPDATE とトランザクションで多重実行でも負にならない。既存の .\\SQLEXPRESS や MSSQLLocalDB には接続しない。"
+        ]
+       ],
+       "head": "区分"
+      }
+     ]
+    },
+    {
+     "title": "利用者",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "区分",
+         "認証スキーム / ポリシー",
+         "権限"
+        ],
+        "widths": [
+         "30mm",
+         "56mm",
+         ""
+        ],
+        "rows": [
+         [
+          "未ログイン",
+          "―",
+          "閲覧・かご・お問い合わせ"
+         ],
+         [
+          "会員",
+          "CustomerAuth(Cookie ecshop.customer)/ CustomerOnly",
+          "注文・マイページ・レビュー"
+         ],
+         [
+          "運用担当",
+          "AdminAuth(Cookie ecshop.admin)/ AdminOnly",
+          "管理画面(サイト設定・ポイント調整を除く)"
+         ],
+         [
+          "管理者",
+          "AdminAuth + クレーム AdminRole=Administrator / AdministratorOnly",
+          "管理画面すべて"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "システム構成",
+   "sections": [
+    {
+     "title": "構成図",
+     "break": false,
+     "blocks": [
+      {
+       "diagram": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 780 280' width='100%' font-family='Meiryo UI, sans-serif' font-size='11'>\n<defs><marker id='b' markerWidth='8' markerHeight='8' refX='7' refY='4' orient='auto'><path d='M0,0 L8,4 L0,8 z' fill='#52606d'/></marker></defs>\n<rect x='10' y='30' width='110' height='50' rx='6' fill='#eef3fb' stroke='#1e5aa8'/><text x='65' y='52' text-anchor='middle'>購入者</text><text x='65' y='68' text-anchor='middle'>ブラウザー /</text>\n<rect x='10' y='110' width='110' height='50' rx='6' fill='#eef3fb' stroke='#1e5aa8'/><text x='65' y='132' text-anchor='middle'>管理者</text><text x='65' y='148' text-anchor='middle'>ブラウザー /admin</text>\n<rect x='160' y='15' width='420' height='250' rx='8' fill='#f7faf9' stroke='#1b7a5a'/><text x='172' y='34' font-weight='bold'>EcShop.Web(ASP.NET Core 10 MVC / Kestrel)</text>\n<rect x='175' y='45' width='190' height='92' rx='5' fill='#e4f2ed' stroke='#1b7a5a'/><text x='185' y='63'>Controllers(購入者)</text><text x='185' y='80'>Home / Products / Cart / Checkout</text><text x='185' y='96'>Account / Image / Payments</text><text x='185' y='112'>SandboxPsp(/sandbox-psp/v1)</text><text x='185' y='128'>Areas/Admin(12 コントローラー)</text>\n<rect x='375' y='45' width='190' height='92' rx='5' fill='#e4f2ed' stroke='#1b7a5a'/><text x='385' y='63'>Razor Views / ViewModels</text><text x='385' y='80'>Infrastructure: 認証 2 スキーム</text><text x='385' y='96'>CartCookieAccessor</text><text x='385' y='112'>LayoutDataFilter</text>\n<rect x='175' y='148' width='390' height='105' rx='5' fill='#e4f2ed' stroke='#1b7a5a'/><text x='185' y='166' font-weight='bold'>EcShop.Core</text><text x='185' y='184'>Services: Catalog / Cart / Checkout / Account / Admin / Settings / Payment</text>\n<text x='185' y='201'>Pricing: PricingCalculator   Common: OrderWorkflow / PasswordHasher</text><text x='185' y='218'>Payments: IPaymentGateway / SandboxPaymentGateway / RestPaymentGateway</text><text x='185' y='235'>SandboxPaymentProcessor / CardValidator / WebhookSignature</text><text x='185' y='250'>Data: EcShopDbContext(EF Core 10)/ DataSeeder / Migrations</text>\n<rect x='620' y='150' width='150' height='70' rx='6' fill='#eef3fb' stroke='#1e5aa8'/><text x='695' y='172' text-anchor='middle'>SQL Server LocalDB</text><text x='695' y='190' text-anchor='middle'>(localdb)\\EcShop</text><text x='695' y='208' text-anchor='middle'>EcShopDb(25 テーブル)</text>\n<line x1='120' y1='55' x2='158' y2='70' stroke='#52606d' marker-end='url(#b)'/><line x1='120' y1='135' x2='158' y2='110' stroke='#52606d' marker-end='url(#b)'/>\n<line x1='565' y1='190' x2='618' y2='190' stroke='#52606d' marker-end='url(#b)'/><text x='570' y='182' font-size='10'>EF Core</text>\n<rect x='620' y='40' width='150' height='70' rx='6' fill='#fff8e1' stroke='#d9a400'/><text x='695' y='62' text-anchor='middle'>(rest 接続時)</text><text x='695' y='80' text-anchor='middle'>HTTP で /sandbox-psp</text><text x='695' y='98' text-anchor='middle'>Webhook 署名付き通知</text>\n</svg>",
+       "cap": "システム構成",
+       "desc": "ブラウザーから Kestrel 上の EcShop.Web にアクセスし、業務処理は EcShop.Core のサービスが EF Core で SQL Server LocalDB を読み書きする。決済は既定でプロセス内の疑似決済会社を呼び、rest 設定時は同じアプリの /sandbox-psp API を HTTP で呼ぶ。"
+      }
+     ]
+    },
+    {
+     "title": "技術スタック",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "区分",
+         "採用技術・版"
+        ],
+        "widths": [
+         "36mm",
+         ""
+        ],
+        "rows": [
+         [
+          "実行基盤",
+          ".NET 10(net10.0)。設計書では SDK 10.0.401 で開発"
+         ],
+         [
+          "Web",
+          "ASP.NET Core 10 MVC(Razor View、サーバーレンダリング)。Bootstrap・jQuery 等の外部ライブラリは不使用(独自 CSS・素の JavaScript)"
+         ],
+         [
+          "データアクセス",
+          "Entity Framework Core 10.0.12(SqlServer / Relational / Design)。マイグレーション 2 本(InitialCreate、AddPaymentIntegration)"
+         ],
+         [
+          "認証",
+          "Cookie 認証 2 スキーム(ASP.NET Core Identity は不使用)"
+         ],
+         [
+          "パスワード",
+          "Microsoft.AspNetCore.Cryptography.KeyDerivation 10.0.12(PBKDF2)"
+         ],
+         [
+          "依存の上書き",
+          "System.Security.Cryptography.Pkcs 10.0.13(推移的依存の脆弱性対策)"
+         ],
+         [
+          "データベース",
+          "SQL Server 2025 Express LocalDB 17.0(専用インスタンス EcShop)"
+         ],
+         [
+          "テスト",
+          "xUnit 2.9.3、Microsoft.NET.Test.Sdk 17.14.1、coverlet.collector 6.0.4"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "ソリューション・フォルダー構成",
+     "break": false,
+     "blocks": [
+      {
+       "code": "ec-web-shop/\n├─ EcShop.slnx\n├─ setup-database.cmd / start.cmd / reset-database.cmd / run-tests.cmd\n├─ db/01_schema.sql               EF マイグレーションから生成した冪等スクリプト\n├─ docs/設計書.html, 操作手順書.html\n├─ src/EcShop.Core/               業務層・データ層\n│   ├─ Entities/                  Catalog.cs / Customers.cs / Sales.cs / Payments.cs\n│   ├─ Enums/                     Enums.cs / PaymentEnums.cs\n│   ├─ Pricing/PricingCalculator.cs\n│   ├─ Payments/                  PaymentContracts / PaymentOptions / PaymentGatewayRegistry / SandboxPaymentGateway\n│   │                             RestPaymentGateway / SandboxPaymentProcessor / CardValidator / WebhookSignature\n│   ├─ Common/                    OrderWorkflow / PasswordHasher / ServiceResult / PagedResult\n│   ├─ Data/                      EcShopDbContext / EcShopDbOptions / EcShopDbContextFactory / DataSeeder / Migrations\n│   └─ Services/                  Catalog / Cart / Checkout / Account / Admin / Settings / Payment\n├─ src/EcShop.Web/                表示層・制御層\n│   ├─ Program.cs, appsettings*.json, Properties/launchSettings.json\n│   ├─ Controllers/               Home / Products / Cart / Checkout / Account / Image / Payments / SandboxPsp\n│   ├─ Areas/Admin/Controllers/   Auth / Dashboard / Orders / Products / Payments / MasterControllers\n│   ├─ Areas/Admin/Views/, Views/ Razor ビュー\n│   ├─ ViewModels/StoreViewModels.cs, Infrastructure/(Auth / CartCookieAccessor / LayoutDataFilter)\n│   └─ wwwroot/css/site.css, js/site.js\n└─ tests/EcShop.Tests/            xUnit 128 件"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "機能仕様",
+   "sections": [
+    {
+     "title": "機能一覧",
+     "break": false,
+     "blocks": [
+      {
+       "p": "機能 ID は設計書(docs/設計書.html)の F-01〜F-22(購入者)・A-01〜A-22(管理)に合わせた。"
+      },
+      {
+       "table": {
+        "head": [
+         "ID",
+         "機能",
+         "実装"
+        ],
+        "widths": [
+         "14mm",
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "F-01",
+          "トップ",
+          "HomeController.Index / CatalogService"
+         ],
+         [
+          "F-02",
+          "商品検索・一覧",
+          "ProductsController.Index"
+         ],
+         [
+          "F-03",
+          "商品詳細",
+          "ProductsController.Details"
+         ],
+         [
+          "F-04",
+          "かご",
+          "CartController / CartService"
+         ],
+         [
+          "F-05",
+          "会員登録",
+          "AccountController.Register / AccountService"
+         ],
+         [
+          "F-06",
+          "ログイン/ログアウト",
+          "AccountController.Login/Logout(かご統合)"
+         ],
+         [
+          "F-07",
+          "注文手続き",
+          "CheckoutController.Index/Recalculate"
+         ],
+         [
+          "F-08",
+          "注文確認・確定",
+          "CheckoutController.Confirm/Place / CheckoutService.PlaceOrderAsync"
+         ],
+         [
+          "F-09",
+          "注文履歴・詳細",
+          "AccountController.Orders/OrderDetail"
+         ],
+         [
+          "F-10",
+          "注文キャンセル",
+          "AccountController.CancelOrder"
+         ],
+         [
+          "F-11",
+          "お気に入り",
+          "AccountController.Favorites/ToggleFavorite"
+         ],
+         [
+          "F-12",
+          "ポイント履歴",
+          "AccountController.Points"
+         ],
+         [
+          "F-13",
+          "お届け先管理",
+          "AccountController.Addresses/AddressEdit/AddressDelete"
+         ],
+         [
+          "F-14",
+          "会員情報変更",
+          "AccountController.Profile"
+         ],
+         [
+          "F-15",
+          "パスワード変更",
+          "AccountController.Password"
+         ],
+         [
+          "F-16",
+          "レビュー投稿",
+          "ProductsController.Review"
+         ],
+         [
+          "F-17",
+          "お問い合わせ",
+          "HomeController.Contact"
+         ],
+         [
+          "F-18",
+          "ご利用ガイド",
+          "HomeController.Guide"
+         ],
+         [
+          "F-19",
+          "カード決済",
+          "PaymentService / IPaymentGateway"
+         ],
+         [
+          "F-20",
+          "3-D セキュア",
+          "PaymentsController.ThreeDSecure"
+         ],
+         [
+          "F-21",
+          "コンビニ払い",
+          "PaymentService(払込票・Webhook)"
+         ],
+         [
+          "F-22",
+          "お支払い状況",
+          "_PaymentStatus 部分ビュー"
+         ],
+         [
+          "A-01",
+          "ダッシュボード",
+          "Admin/DashboardController / AdminService"
+         ],
+         [
+          "A-02",
+          "受注検索",
+          "Admin/OrdersController.Index"
+         ],
+         [
+          "A-03",
+          "受注詳細",
+          "Admin/OrdersController.Details"
+         ],
+         [
+          "A-04",
+          "ステータス変更",
+          "Admin/OrdersController.ChangeStatus / OrderWorkflow"
+         ],
+         [
+          "A-05",
+          "受注 CSV",
+          "Admin/OrdersController.ExportCsv"
+         ],
+         [
+          "A-06",
+          "商品一覧",
+          "Admin/ProductsController.Index"
+         ],
+         [
+          "A-07",
+          "商品登録・編集",
+          "Admin/ProductsController.Edit"
+         ],
+         [
+          "A-08",
+          "公開切替",
+          "Admin/ProductsController.TogglePublish"
+         ],
+         [
+          "A-09",
+          "在庫入出庫",
+          "Admin/ProductsController.Stock"
+         ],
+         [
+          "A-10",
+          "カテゴリ管理",
+          "CategoriesController"
+         ],
+         [
+          "A-11",
+          "会員管理",
+          "CustomersController.Index/Details/ToggleActive"
+         ],
+         [
+          "A-12",
+          "ポイント調整",
+          "CustomersController.AdjustPoints(AdministratorOnly)"
+         ],
+         [
+          "A-13",
+          "クーポン管理",
+          "CouponsController"
+         ],
+         [
+          "A-14",
+          "レビュー管理",
+          "ReviewsController"
+         ],
+         [
+          "A-15",
+          "お問い合わせ管理",
+          "InquiriesController"
+         ],
+         [
+          "A-16",
+          "売上レポート",
+          "ReportsController"
+         ],
+         [
+          "A-17",
+          "サイト設定",
+          "SettingsController(AdministratorOnly)"
+         ],
+         [
+          "A-18",
+          "決済一覧",
+          "Admin/PaymentsController.Index"
+         ],
+         [
+          "A-19",
+          "決済操作",
+          "Admin/PaymentsController.Capture/Void/Refund"
+         ],
+         [
+          "A-20",
+          "決済ログの照会",
+          "受注詳細の決済パネル"
+         ],
+         [
+          "A-21",
+          "決済通知ログ",
+          "Admin/PaymentsController.Webhooks"
+         ],
+         [
+          "A-22",
+          "入金通知の送信(検証用)",
+          "Admin/PaymentsController.SimulateSlipPaid"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "注文確定の処理",
+     "break": false,
+     "blocks": [
+      {
+       "p": "CheckoutService.PlaceOrderAsync は次をすべて 1 つの DB トランザクションで行い、途中で失敗したら全体を取り消す。"
+      },
+      {
+       "ul": [
+        "事前検証: 会員・配送方法・支払方法の存在、かごが空でないこと、在庫と上限数の再確認。クーポンの再検証。",
+        "金額計算(PricingCalculator、7.1 節)。",
+        "注文番号の採番 yyyyMMdd-連番 4 桁(当日の最大番号 + 1、OrderNo は一意)。",
+        "Orders・OrderItems・OrderStatusHistories(受付)の登録。商品名・単価・税率・配送/支払方法名は注文側に複写する。",
+        "在庫の引き当て: UPDATE Products SET StockQty = StockQty − @qty WHERE Id = @id AND StockQty >= @qty。更新 0 件なら在庫不足でロールバック。StockTransactions(出庫)を記録。",
+        "ポイントの利用・付与と PointTransactions の記録。",
+        "クーポンの消し込み: UPDATE Coupons SET UsedCount = UsedCount + 1 WHERE … AND (UsageLimit = 0 OR UsedCount < UsageLimit)。0 件なら上限到達でロールバック。CouponRedemptions を登録。",
+        "かごの明細を削除。",
+        "コミット後に決済(カード与信 / 払込票発行)を行い、失敗したら注文を取り消して在庫・ポイント・クーポンを戻し、かごを復元する。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "キャンセル・返金の戻し処理",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "明細ごとに在庫を戻し StockTransactions に「返品・キャンセル戻し」を記録。",
+        "付与済みポイントを取り消し(残高は 0 で下限)、利用ポイントを返還。",
+        "クーポンの UsedCount を 1 減らし CouponRedemptions の行を削除。",
+        "OrderStatusHistories に遷移を記録。",
+        "決済: 与信済なら取消、売上確定済なら全額返金。決済代行会社との通信を DB 更新より前に行い、失敗したらステータスを変えない。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "かご",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "識別: ログイン済みは会員 ID、未ログインは Cookie ecshop.cart の GUID(HttpOnly・SameSite=Lax・30 日)。",
+        "投入時の検証: 公開商品であること、合算後の数量が MaxOrderQty 以下かつ StockQty 以下。満たさなければ理由を返しかごは変えない。",
+        "ログイン・登録時に未ログインのかごを会員のかごへ統合(同一商品は数量合算、上限・在庫で切り詰め)し、未ログイン側と Cookie を破棄。",
+        "単価はかごに保持せず、表示・確定時に商品マスタから取り直す。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "在庫・ポイント・クーポン・レビュー",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "領域",
+         "仕様"
+        ],
+        "widths": [
+         "28mm",
+         ""
+        ],
+        "rows": [
+         [
+          "在庫",
+          "新規登録の初期在庫=入庫、注文確定=出庫(負数)、キャンセル・返金=戻し(正数)、管理画面の入出庫=入庫/棚卸調整/返品戻し。適用後在庫が負になる操作は拒否。既存商品の在庫数は編集画面で直接変更できない。"
+         ],
+         [
+          "ポイント",
+          "1 ポイント = 1 円。付与率 PointEarnRate(初期 0.01)、対象は割引後の税抜商品金額(送料・手数料は対象外)。登録時に SignupBonusPoints(初期 500)。有効期限なし。全増減を適用後残高つきで記録。"
+         ],
+         [
+          "クーポン",
+          "判定順: 存在して有効 → 有効期間内 → 全体の利用回数 < 上限(0 は無制限) → 商品計(税抜) ≧ 最低注文金額 → 会員の利用実績 < 1 人あたり上限。かご・注文手続き・確定のすべてで判定し、かごでは試算のみ。"
+         ],
+         [
+          "レビュー",
+          "その商品を含む注文(キャンセル以外)を持つ会員のみ、1 会員 1 商品 1 件。初期は承認待ち、AutoApproveReview=true なら即公開。平均評価・件数は公開済みのみで集計。"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "画面仕様",
+   "sections": [
+    {
+     "title": "画面一覧",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "画面 ID",
+         "画面名",
+         "URL",
+         "ビュー"
+        ],
+        "widths": [
+         "16mm",
+         "44mm",
+         "56mm",
+         ""
+        ],
+        "rows": [
+         [
+          "C-01",
+          "トップページ",
+          "/",
+          "Home/Index"
+         ],
+         [
+          "C-02",
+          "商品一覧・検索",
+          "/products",
+          "Products/Index"
+         ],
+         [
+          "C-03",
+          "商品詳細",
+          "/products/details/{id}",
+          "Products/Details"
+         ],
+         [
+          "C-04",
+          "買い物かご",
+          "/cart",
+          "Cart/Index"
+         ],
+         [
+          "C-05",
+          "ログイン",
+          "/account/login",
+          "Account/Login"
+         ],
+         [
+          "C-06",
+          "会員登録",
+          "/account/register",
+          "Account/Register"
+         ],
+         [
+          "C-07",
+          "ご利用ガイド",
+          "/home/guide",
+          "Home/Guide"
+         ],
+         [
+          "C-08",
+          "お問い合わせ",
+          "/home/contact",
+          "Home/Contact"
+         ],
+         [
+          "C-09",
+          "エラー案内",
+          "/home/status/{code}",
+          "Home/Status"
+         ],
+         [
+          "C-10",
+          "注文手続き",
+          "/checkout",
+          "Checkout/Index"
+         ],
+         [
+          "C-11",
+          "ご注文内容の確認",
+          "/checkout/confirm(POST)",
+          "Checkout/Confirm"
+         ],
+         [
+          "C-12",
+          "注文完了",
+          "/checkout/complete/{id}",
+          "Checkout/Complete"
+         ],
+         [
+          "C-13",
+          "本人認証(3-D セキュア)",
+          "/payments/3ds/{token}",
+          "Payments/ThreeDSecure"
+         ],
+         [
+          "C-14",
+          "マイページトップ",
+          "/account",
+          "Account/Index"
+         ],
+         [
+          "C-15",
+          "注文履歴",
+          "/account/orders",
+          "Account/Orders"
+         ],
+         [
+          "C-16",
+          "注文詳細",
+          "/account/orderdetail/{id}",
+          "Account/OrderDetail"
+         ],
+         [
+          "C-17",
+          "お気に入り",
+          "/account/favorites",
+          "Account/Favorites"
+         ],
+         [
+          "C-18",
+          "ポイント履歴",
+          "/account/points",
+          "Account/Points"
+         ],
+         [
+          "C-19",
+          "お届け先の管理",
+          "/account/addresses",
+          "Account/Addresses"
+         ],
+         [
+          "C-20",
+          "お届け先の追加・編集",
+          "/account/addressedit[/{id}]",
+          "Account/AddressEdit"
+         ],
+         [
+          "C-21",
+          "会員情報の変更",
+          "/account/profile",
+          "Account/Profile"
+         ],
+         [
+          "C-22",
+          "パスワードの変更",
+          "/account/password",
+          "Account/Password"
+         ],
+         [
+          "A-00",
+          "管理ログイン",
+          "/admin/auth/login",
+          "Admin/Auth/Login"
+         ],
+         [
+          "A-01",
+          "ダッシュボード",
+          "/admin",
+          "Admin/Dashboard/Index"
+         ],
+         [
+          "A-02",
+          "受注一覧",
+          "/admin/orders",
+          "Admin/Orders/Index"
+         ],
+         [
+          "A-03",
+          "受注詳細(決済パネル含む)",
+          "/admin/orders/details/{id}",
+          "Admin/Orders/Details(+_PaymentPanel)"
+         ],
+         [
+          "A-04",
+          "決済一覧",
+          "/admin/payments",
+          "Admin/Payments/Index"
+         ],
+         [
+          "A-05",
+          "決済通知ログ",
+          "/admin/payments/webhooks",
+          "Admin/Payments/Webhooks"
+         ],
+         [
+          "A-06",
+          "商品一覧",
+          "/admin/products",
+          "Admin/Products/Index"
+         ],
+         [
+          "A-07",
+          "商品の登録・編集",
+          "/admin/products/edit[/{id}]",
+          "Admin/Products/Edit"
+         ],
+         [
+          "A-08",
+          "カテゴリ管理",
+          "/admin/categories",
+          "Admin/Categories/Index"
+         ],
+         [
+          "A-09",
+          "カテゴリの登録・編集",
+          "/admin/categories/edit[/{id}]",
+          "Admin/Categories/Edit"
+         ],
+         [
+          "A-10",
+          "レビュー管理",
+          "/admin/reviews",
+          "Admin/Reviews/Index"
+         ],
+         [
+          "A-11",
+          "会員一覧",
+          "/admin/customers",
+          "Admin/Customers/Index"
+         ],
+         [
+          "A-12",
+          "会員詳細",
+          "/admin/customers/details/{id}",
+          "Admin/Customers/Details"
+         ],
+         [
+          "A-13",
+          "クーポン管理",
+          "/admin/coupons",
+          "Admin/Coupons/Index"
+         ],
+         [
+          "A-14",
+          "クーポンの登録・編集",
+          "/admin/coupons/edit[/{id}]",
+          "Admin/Coupons/Edit"
+         ],
+         [
+          "A-15",
+          "お問い合わせ管理",
+          "/admin/inquiries",
+          "Admin/Inquiries/Index"
+         ],
+         [
+          "A-16",
+          "売上レポート",
+          "/admin/reports",
+          "Admin/Reports/Index"
+         ],
+         [
+          "A-17",
+          "サイト設定",
+          "/admin/settings",
+          "Admin/Settings/Index"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "共通レイアウト: Views/Shared/_Layout.cshtml(購入者)、Areas/Admin/Views/Shared/_AdminLayout.cshtml(管理)。部分ビュー: _ProductCard、_Stars、_Pager、_PriceSummary(試算)、_OrderAmounts(確定金額)、_PaymentStatus、_MyPageNav。Home/Error・Shared/Error は本番相当環境の例外画面。"
+      }
+     ]
+    },
+    {
+     "title": "入力項目の検証規則",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "フォーム",
+         "規則(DataAnnotations)"
+        ],
+        "widths": [
+         "36mm",
+         ""
+        ],
+        "rows": [
+         [
+          "ログイン",
+          "メールアドレス必須・形式、パスワード必須"
+         ],
+         [
+          "会員登録",
+          "メール必須・形式・120 字、パスワード必須・8〜100 字、確認必須・一致、氏名必須・60 字、フリガナ 60・電話 20・郵便 8・都道府県 10・市区町村 60・番地/建物 100 字、利用規約の同意必須"
+         ],
+         [
+          "パスワード変更",
+          "現在必須、新しいパスワード必須・8〜100 字、確認必須・一致"
+         ],
+         [
+          "注文手続き",
+          "お届け先氏名必須・60 字、電話 20、郵便番号必須・8、都道府県必須・10、市区町村必須・60、番地必須・100、建物 100、配送方法・支払方法必須(1 以上)、クーポン 30 字、利用ポイント 0 以上、備考 500 字。カード番号 25・セキュリティコード 4・名義 60 字"
+         ],
+         [
+          "お問い合わせ",
+          "お名前必須・60、メール必須・形式・120、件名必須・120、内容必須・2000"
+         ],
+         [
+          "レビュー",
+          "評価 1〜5、タイトル必須・80、本文必須・1000"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "業務的な妥当性(在庫・上限・クーポン条件・状態遷移)はサービス層で再検証し、DB の一意制約・CHECK 制約でも担保する。更新を伴う POST はすべて ValidateAntiForgeryToken を付ける(Webhook 受信を除く)。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "データ仕様",
+   "sections": [
+    {
+     "title": "テーブル一覧",
+     "break": false,
+     "blocks": [
+      {
+       "p": "DB は EcShopDb(専用インスタンス (localdb)\\EcShop)。EF Core のマイグレーションで作成し、db/01_schema.sql は同じ内容の冪等スクリプト。金額は decimal(18,2)、税率は decimal(5,4)。Products・Orders・Payments に rowversion を持つ。削除は原則行わず、会員は IsActive、商品は IsPublished で無効化する。"
+      },
+      {
+       "table": {
+        "head": [
+         "No",
+         "テーブル",
+         "名称",
+         "列数"
+        ],
+        "widths": [
+         "10mm",
+         "50mm",
+         "",
+         "14mm"
+        ],
+        "rows": [
+         [
+          1,
+          "__EFMigrationsHistory",
+          "マイグレーション履歴",
+          2
+         ],
+         [
+          2,
+          "AdminUsers",
+          "管理画面の利用者",
+          8
+         ],
+         [
+          3,
+          "AppSettings",
+          "サイト設定",
+          3
+         ],
+         [
+          4,
+          "Categories",
+          "商品カテゴリ",
+          6
+         ],
+         [
+          5,
+          "Coupons",
+          "クーポン",
+          13
+         ],
+         [
+          6,
+          "Customers",
+          "会員",
+          15
+         ],
+         [
+          7,
+          "Inquiries",
+          "お問い合わせ",
+          9
+         ],
+         [
+          8,
+          "PaymentMethods",
+          "支払方法",
+          9
+         ],
+         [
+          9,
+          "ShippingMethods",
+          "配送方法",
+          9
+         ],
+         [
+          10,
+          "Products",
+          "商品",
+          19
+         ],
+         [
+          11,
+          "CouponRedemptions",
+          "クーポン利用実績",
+          6
+         ],
+         [
+          12,
+          "Carts",
+          "買い物かご",
+          5
+         ],
+         [
+          13,
+          "CustomerAddresses",
+          "お届け先住所帳",
+          11
+         ],
+         [
+          14,
+          "PointTransactions",
+          "ポイント増減履歴",
+          8
+         ],
+         [
+          15,
+          "Orders",
+          "注文",
+          37
+         ],
+         [
+          16,
+          "Favorites",
+          "お気に入り",
+          4
+         ],
+         [
+          17,
+          "Reviews",
+          "レビュー",
+          8
+         ],
+         [
+          18,
+          "StockTransactions",
+          "在庫増減履歴",
+          9
+         ],
+         [
+          19,
+          "CartItems",
+          "かご明細",
+          5
+         ],
+         [
+          20,
+          "OrderItems",
+          "注文明細",
+          10
+         ],
+         [
+          21,
+          "OrderStatusHistories",
+          "注文状態遷移履歴",
+          7
+         ],
+         [
+          22,
+          "Payments",
+          "決済",
+          27
+         ],
+         [
+          23,
+          "PaymentWebhookEvents",
+          "決済通知(Webhook)",
+          11
+         ],
+         [
+          24,
+          "SandboxGatewayRecords",
+          "疑似決済会社の台帳",
+          16
+         ],
+         [
+          25,
+          "PaymentTransactions",
+          "決済代行会社とのやり取り",
+          12
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "__EFMigrationsHistory(マイグレーション履歴)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "MigrationId",
+          "nvarchar(150)",
+          "不可",
+          "PK",
+          "適用済みマイグレーション ID"
+         ],
+         [
+          "ProductVersion",
+          "nvarchar(32)",
+          "不可",
+          "",
+          "EF Core の版"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "AdminUsers(管理画面の利用者)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "LoginId",
+          "nvarchar(60)",
+          "不可",
+          "一意",
+          "ログイン ID（一意）"
+         ],
+         [
+          "PasswordHash",
+          "nvarchar(200)",
+          "不可",
+          "",
+          "PBKDF2 ハッシュ文字列"
+         ],
+         [
+          "Name",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "表示名。操作履歴の記録者名に使う"
+         ],
+         [
+          "Role",
+          "int",
+          "不可",
+          "",
+          "1=Staff／9=Administrator"
+         ],
+         [
+          "IsActive",
+          "bit",
+          "不可",
+          "",
+          "false でログイン不可"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "登録日時"
+         ],
+         [
+          "LastLoginAt",
+          "datetime2",
+          "可",
+          "",
+          "最終ログイン日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "一意索引",
+          "IX_AdminUsers_LoginId",
+          "LoginId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "AppSettings(サイト設定)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Key",
+          "nvarchar(60)",
+          "不可",
+          "PK",
+          "主キー（設定名）"
+         ],
+         [
+          "Value",
+          "nvarchar(200)",
+          "不可",
+          "",
+          "設定値（文字列で保持）"
+         ],
+         [
+          "Description",
+          "nvarchar(200)",
+          "可",
+          "",
+          "管理画面に出す説明"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Categories(商品カテゴリ)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "Code",
+          "nvarchar(20)",
+          "不可",
+          "一意",
+          "カテゴリコード（一意）"
+         ],
+         [
+          "Name",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "カテゴリ名"
+         ],
+         [
+          "ParentId",
+          "int",
+          "可",
+          "FK→Categories(NO ACTION)",
+          "親カテゴリ。NULL なら大分類"
+         ],
+         [
+          "SortOrder",
+          "int",
+          "不可",
+          "",
+          "表示順"
+         ],
+         [
+          "IsActive",
+          "bit",
+          "不可",
+          "",
+          "ショップに表示するか"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_Categories_Categories_ParentId",
+          "FOREIGN KEY ([ParentId]) REFERENCES [Categories] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "一意索引",
+          "IX_Categories_Code",
+          "Code"
+         ],
+         [
+          "索引",
+          "IX_Categories_ParentId",
+          "ParentId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Coupons(クーポン)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "Code",
+          "nvarchar(30)",
+          "不可",
+          "一意",
+          "クーポンコード（一意・大文字で保存）"
+         ],
+         [
+          "Name",
+          "nvarchar(80)",
+          "不可",
+          "",
+          "名称（画面表示用）"
+         ],
+         [
+          "DiscountType",
+          "int",
+          "不可",
+          "",
+          "1=定額（円）／2=定率（％）"
+         ],
+         [
+          "DiscountValue",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "割引値"
+         ],
+         [
+          "MinOrderAmount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "利用可能な最低商品金額（税抜）"
+         ],
+         [
+          "MaxDiscountAmount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "定率時の割引上限額。0 は上限なし"
+         ],
+         [
+          "ValidFrom",
+          "datetime2",
+          "不可",
+          "",
+          "有効期間"
+         ],
+         [
+          "ValidTo",
+          "datetime2",
+          "不可",
+          "",
+          "有効期間"
+         ],
+         [
+          "UsageLimit",
+          "int",
+          "不可",
+          "",
+          "全体の利用可能回数。0 は無制限"
+         ],
+         [
+          "PerCustomerLimit",
+          "int",
+          "不可",
+          "",
+          "1 会員あたりの利用回数。0 は無制限"
+         ],
+         [
+          "UsedCount",
+          "int",
+          "不可",
+          "",
+          "累計利用回数。確定で +1、キャンセルで −1"
+         ],
+         [
+          "IsActive",
+          "bit",
+          "不可",
+          "",
+          "有効／停止"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "一意索引",
+          "IX_Coupons_Code",
+          "Code"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Customers(会員)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "Email",
+          "nvarchar(120)",
+          "不可",
+          "一意",
+          "ログイン ID（一意・小文字で保存）"
+         ],
+         [
+          "PasswordHash",
+          "nvarchar(200)",
+          "不可",
+          "",
+          "PBKDF2 ハッシュ文字列。平文は保持しない"
+         ],
+         [
+          "Name",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "氏名"
+         ],
+         [
+          "NameKana",
+          "nvarchar(60)",
+          "可",
+          "",
+          "フリガナ"
+         ],
+         [
+          "Phone",
+          "nvarchar(20)",
+          "可",
+          "",
+          "電話番号"
+         ],
+         [
+          "PostalCode",
+          "nvarchar(8)",
+          "可",
+          "",
+          "郵便番号（ハイフンなし）"
+         ],
+         [
+          "Prefecture",
+          "nvarchar(10)",
+          "可",
+          "",
+          "都道府県"
+         ],
+         [
+          "City",
+          "nvarchar(60)",
+          "可",
+          "",
+          "市区町村"
+         ],
+         [
+          "Address1",
+          "nvarchar(100)",
+          "可",
+          "",
+          "番地"
+         ],
+         [
+          "Address2",
+          "nvarchar(100)",
+          "可",
+          "",
+          "建物名"
+         ],
+         [
+          "PointBalance",
+          "int",
+          "不可",
+          "",
+          "保有ポイント残高"
+         ],
+         [
+          "IsActive",
+          "bit",
+          "不可",
+          "",
+          "false でログイン不可。既存セッションも無効化される"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "登録日時"
+         ],
+         [
+          "LastLoginAt",
+          "datetime2",
+          "可",
+          "",
+          "最終ログイン日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "一意索引",
+          "IX_Customers_Email",
+          "Email"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Inquiries(お問い合わせ)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "可",
+          "",
+          "送信時にログインしていた会員。未ログインなら NULL"
+         ],
+         [
+          "Name",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "お名前"
+         ],
+         [
+          "Email",
+          "nvarchar(120)",
+          "不可",
+          "",
+          "返信先"
+         ],
+         [
+          "Subject",
+          "nvarchar(120)",
+          "不可",
+          "",
+          "件名"
+         ],
+         [
+          "Body",
+          "nvarchar(2000)",
+          "不可",
+          "",
+          "本文"
+         ],
+         [
+          "IsHandled",
+          "bit",
+          "不可",
+          "",
+          "対応済みフラグ"
+         ],
+         [
+          "ReplyNote",
+          "nvarchar(2000)",
+          "可",
+          "",
+          "対応記録（メール送信は行わない）"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "受付日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "索引",
+          "IX_Inquiries_IsHandled_CreatedAt",
+          "IsHandled, CreatedAt"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "PaymentMethods(支払方法)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "Code",
+          "nvarchar(20)",
+          "不可",
+          "一意",
+          "コード（一意）"
+         ],
+         [
+          "Name",
+          "nvarchar(40)",
+          "不可",
+          "",
+          "名称"
+         ],
+         [
+          "Description",
+          "nvarchar(120)",
+          "可",
+          "",
+          "説明文"
+         ],
+         [
+          "Fee",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "決済手数料（税込）"
+         ],
+         [
+          "SortOrder",
+          "int",
+          "不可",
+          "",
+          "表示順"
+         ],
+         [
+          "IsActive",
+          "bit",
+          "不可",
+          "",
+          "有効"
+         ],
+         [
+          "ProviderCode",
+          "nvarchar(30)",
+          "可",
+          "",
+          "/// 利用する決済代行会社のコード。オンライン決済を行う方式でのみ設定する。 /// 空の場合はサイト設定の既定の決済代行会社を使う。 ///"
+         ],
+         [
+          "Type",
+          "int",
+          "不可",
+          "既定 0",
+          "決済方式。決済代行会社を呼ぶかどうかがこれで決まる。"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "一意索引",
+          "IX_PaymentMethods_Code",
+          "Code"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "ShippingMethods(配送方法)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "Code",
+          "nvarchar(20)",
+          "不可",
+          "一意",
+          "コード（一意）"
+         ],
+         [
+          "Name",
+          "nvarchar(40)",
+          "不可",
+          "",
+          "名称"
+         ],
+         [
+          "Description",
+          "nvarchar(120)",
+          "可",
+          "",
+          "説明文"
+         ],
+         [
+          "Fee",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "送料（税込）"
+         ],
+         [
+          "FreeShippingThreshold",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "送料無料の閾値（税込商品金額）。0 は無料条件なし"
+         ],
+         [
+          "LeadDays",
+          "int",
+          "不可",
+          "",
+          "お届け目安日数"
+         ],
+         [
+          "SortOrder",
+          "int",
+          "不可",
+          "",
+          "表示順"
+         ],
+         [
+          "IsActive",
+          "bit",
+          "不可",
+          "",
+          "有効"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "一意索引",
+          "IX_ShippingMethods_Code",
+          "Code"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Products(商品)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "Code",
+          "nvarchar(30)",
+          "不可",
+          "一意",
+          "商品コード（SKU、一意）"
+         ],
+         [
+          "Name",
+          "nvarchar(120)",
+          "不可",
+          "",
+          "商品名"
+         ],
+         [
+          "ShortDescription",
+          "nvarchar(200)",
+          "可",
+          "",
+          "概要（一覧・検索対象）"
+         ],
+         [
+          "Description",
+          "nvarchar(max)",
+          "可",
+          "",
+          "商品説明（詳細画面で改行を保って表示）"
+         ],
+         [
+          "CategoryId",
+          "int",
+          "不可",
+          "FK→Categories(NO ACTION)",
+          "カテゴリ"
+         ],
+         [
+          "Maker",
+          "nvarchar(60)",
+          "可",
+          "",
+          "メーカー（検索対象）"
+         ],
+         [
+          "UnitPrice",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "税抜販売単価"
+         ],
+         [
+          "ListPrice",
+          "decimal(18,2)",
+          "可",
+          "",
+          "参考価格（税抜）。UnitPrice より大きいときだけ打ち消し表示"
+         ],
+         [
+          "TaxRate",
+          "decimal(5,4)",
+          "不可",
+          "",
+          "消費税率。0.1000 または 0.0800"
+         ],
+         [
+          "StockQty",
+          "int",
+          "不可",
+          "",
+          "在庫数。CHECK 制約で 0 以上"
+         ],
+         [
+          "SafetyStockQty",
+          "int",
+          "不可",
+          "",
+          "安全在庫。この数以下で「残りわずか」警告"
+         ],
+         [
+          "MaxOrderQty",
+          "int",
+          "不可",
+          "",
+          "1 注文あたりの購入上限数"
+         ],
+         [
+          "IsPublished",
+          "bit",
+          "不可",
+          "",
+          "公開状態"
+         ],
+         [
+          "IsFeatured",
+          "bit",
+          "不可",
+          "",
+          "トップのおすすめ枠に表示するか"
+         ],
+         [
+          "ImageUrl",
+          "nvarchar(200)",
+          "可",
+          "",
+          "画像 URL。未設定なら自動生成画像"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "登録日時"
+         ],
+         [
+          "UpdatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "更新日時"
+         ],
+         [
+          "RowVersion",
+          "rowversion",
+          "可",
+          "",
+          "同時更新検知用"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "CK_Products_StockQty",
+          "CHECK ([StockQty] >= 0)"
+         ],
+         [
+          "制約",
+          "FK_Products_Categories_CategoryId",
+          "FOREIGN KEY ([CategoryId]) REFERENCES [Categories] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "索引",
+          "IX_Products_CategoryId_IsPublished",
+          "CategoryId, IsPublished"
+         ],
+         [
+          "一意索引",
+          "IX_Products_Code",
+          "Code"
+         ],
+         [
+          "索引",
+          "IX_Products_Name",
+          "Name"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "CouponRedemptions(クーポン利用実績)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "CouponId",
+          "int",
+          "不可",
+          "FK→Coupons(CASCADE)",
+          "クーポン"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "不可",
+          "",
+          "利用会員"
+         ],
+         [
+          "OrderId",
+          "int",
+          "不可",
+          "",
+          "対象注文"
+         ],
+         [
+          "DiscountAmount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "実際の割引額"
+         ],
+         [
+          "RedeemedAt",
+          "datetime2",
+          "不可",
+          "",
+          "利用日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_CouponRedemptions_Coupons_CouponId",
+          "FOREIGN KEY ([CouponId]) REFERENCES [Coupons] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_CouponRedemptions_CouponId_CustomerId",
+          "CouponId, CustomerId"
+         ],
+         [
+          "索引",
+          "IX_CouponRedemptions_OrderId",
+          "OrderId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Carts(買い物かご)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "可",
+          "FK→Customers(CASCADE)",
+          "会員のかご"
+         ],
+         [
+          "SessionKey",
+          "nvarchar(64)",
+          "可",
+          "",
+          "未ログイン時の識別キー（Cookie 値）"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "作成"
+         ],
+         [
+          "UpdatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "最終更新"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_Carts_Customers_CustomerId",
+          "FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_Carts_CustomerId",
+          "CustomerId"
+         ],
+         [
+          "索引",
+          "IX_Carts_SessionKey",
+          "SessionKey"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "CustomerAddresses(お届け先住所帳)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "不可",
+          "FK→Customers(CASCADE)",
+          "会員"
+         ],
+         [
+          "Label",
+          "nvarchar(30)",
+          "不可",
+          "",
+          "表示名（自宅・勤務先など）"
+         ],
+         [
+          "RecipientName",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "お届け先氏名"
+         ],
+         [
+          "Phone",
+          "nvarchar(20)",
+          "可",
+          "",
+          "電話番号"
+         ],
+         [
+          "PostalCode",
+          "nvarchar(8)",
+          "不可",
+          "",
+          "住所"
+         ],
+         [
+          "Prefecture",
+          "nvarchar(10)",
+          "不可",
+          "",
+          "住所"
+         ],
+         [
+          "City",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "住所"
+         ],
+         [
+          "Address1",
+          "nvarchar(100)",
+          "不可",
+          "",
+          "住所"
+         ],
+         [
+          "Address2",
+          "nvarchar(100)",
+          "可",
+          "",
+          "住所"
+         ],
+         [
+          "IsDefault",
+          "bit",
+          "不可",
+          "",
+          "既定のお届け先。保存時に他の既定を自動解除する"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_CustomerAddresses_Customers_CustomerId",
+          "FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_CustomerAddresses_CustomerId",
+          "CustomerId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "PointTransactions(ポイント増減履歴)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "bigint IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "不可",
+          "FK→Customers(CASCADE)",
+          "会員"
+         ],
+         [
+          "Type",
+          "int",
+          "不可",
+          "",
+          "付与／利用／返還／調整"
+         ],
+         [
+          "Points",
+          "int",
+          "不可",
+          "",
+          "増減。付与は正、利用は負"
+         ],
+         [
+          "BalanceAfter",
+          "int",
+          "不可",
+          "",
+          "適用後残高"
+         ],
+         [
+          "OrderId",
+          "int",
+          "可",
+          "",
+          "関連注文"
+         ],
+         [
+          "Note",
+          "nvarchar(200)",
+          "可",
+          "",
+          "理由"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_PointTransactions_Customers_CustomerId",
+          "FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_PointTransactions_CustomerId_CreatedAt",
+          "CustomerId, CreatedAt"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Orders(注文)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "OrderNo",
+          "nvarchar(20)",
+          "不可",
+          "一意",
+          "注文番号 yyyyMMdd-連番4桁（一意）"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "不可",
+          "FK→Customers(NO ACTION)",
+          "注文した会員"
+         ],
+         [
+          "Status",
+          "int",
+          "不可",
+          "",
+          "注文ステータス（6.4 参照）"
+         ],
+         [
+          "OrderedAt",
+          "datetime2",
+          "不可",
+          "",
+          "注文日時"
+         ],
+         [
+          "ShipToName",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "お届け先氏名・電話（確定時のスナップショット）"
+         ],
+         [
+          "ShipToPhone",
+          "nvarchar(20)",
+          "可",
+          "",
+          "お届け先氏名・電話（確定時のスナップショット）"
+         ],
+         [
+          "ShipToPostalCode",
+          "nvarchar(8)",
+          "不可",
+          "",
+          "お届け先郵便番号(確定時のスナップショット)"
+         ],
+         [
+          "ShipToPrefecture",
+          "nvarchar(10)",
+          "不可",
+          "",
+          "お届け先都道府県"
+         ],
+         [
+          "ShipToCity",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "お届け先市区町村"
+         ],
+         [
+          "ShipToAddress1",
+          "nvarchar(100)",
+          "不可",
+          "",
+          "お届け先番地"
+         ],
+         [
+          "ShipToAddress2",
+          "nvarchar(100)",
+          "可",
+          "",
+          "お届け先建物名"
+         ],
+         [
+          "ShippingMethodId",
+          "int",
+          "不可",
+          "FK→ShippingMethods(NO ACTION)",
+          "配送方法。名称も複写して保持"
+         ],
+         [
+          "ShippingMethodName",
+          "nvarchar(40)",
+          "不可",
+          "",
+          "配送方法。名称も複写して保持"
+         ],
+         [
+          "ShippingFee",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "適用した送料（税込）。無料判定後の値"
+         ],
+         [
+          "PaymentMethodId",
+          "int",
+          "不可",
+          "FK→PaymentMethods(NO ACTION)",
+          "支払方法。名称も複写して保持"
+         ],
+         [
+          "PaymentMethodName",
+          "nvarchar(40)",
+          "不可",
+          "",
+          "支払方法。名称も複写して保持"
+         ],
+         [
+          "PaymentFee",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "決済手数料（税込）"
+         ],
+         [
+          "DesiredDeliveryDate",
+          "datetime2",
+          "可",
+          "",
+          "希望お届け日"
+         ],
+         [
+          "SubtotalExcludingTax",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "商品計（税抜）"
+         ],
+         [
+          "CouponDiscount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "適用クーポンと割引額（税抜ベース）"
+         ],
+         [
+          "CouponId",
+          "int",
+          "可",
+          "",
+          "適用クーポンと割引額（税抜ベース）"
+         ],
+         [
+          "CouponCode",
+          "nvarchar(30)",
+          "可",
+          "",
+          "適用クーポンと割引額（税抜ベース）"
+         ],
+         [
+          "Tax8",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "税率別の消費税額"
+         ],
+         [
+          "Tax10",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "税率別の消費税額"
+         ],
+         [
+          "PointsUsed",
+          "int",
+          "不可",
+          "",
+          "利用ポイント"
+         ],
+         [
+          "GrandTotal",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "請求金額"
+         ],
+         [
+          "PointsEarned",
+          "int",
+          "不可",
+          "",
+          "付与ポイント"
+         ],
+         [
+          "CustomerNote",
+          "nvarchar(500)",
+          "可",
+          "",
+          "お客様備考"
+         ],
+         [
+          "AdminNote",
+          "nvarchar(500)",
+          "可",
+          "",
+          "管理メモ"
+         ],
+         [
+          "PaidAt",
+          "datetime2",
+          "可",
+          "",
+          "各状態になった日時"
+         ],
+         [
+          "ShippedAt",
+          "datetime2",
+          "可",
+          "",
+          "各状態になった日時"
+         ],
+         [
+          "TrackingNo",
+          "nvarchar(40)",
+          "可",
+          "",
+          "お問い合わせ（追跡）番号"
+         ],
+         [
+          "CompletedAt",
+          "datetime2",
+          "可",
+          "",
+          "各状態になった日時"
+         ],
+         [
+          "CancelledAt",
+          "datetime2",
+          "可",
+          "",
+          "各状態になった日時"
+         ],
+         [
+          "CancelReason",
+          "nvarchar(200)",
+          "可",
+          "",
+          "キャンセル理由"
+         ],
+         [
+          "RowVersion",
+          "rowversion",
+          "可",
+          "",
+          "同時更新検知用"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_Orders_Customers_CustomerId",
+          "FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "制約",
+          "FK_Orders_PaymentMethods_PaymentMethodId",
+          "FOREIGN KEY ([PaymentMethodId]) REFERENCES [PaymentMethods] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "制約",
+          "FK_Orders_ShippingMethods_ShippingMethodId",
+          "FOREIGN KEY ([ShippingMethodId]) REFERENCES [ShippingMethods] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "索引",
+          "IX_Orders_CustomerId_OrderedAt",
+          "CustomerId, OrderedAt"
+         ],
+         [
+          "一意索引",
+          "IX_Orders_OrderNo",
+          "OrderNo"
+         ],
+         [
+          "索引",
+          "IX_Orders_PaymentMethodId",
+          "PaymentMethodId"
+         ],
+         [
+          "索引",
+          "IX_Orders_ShippingMethodId",
+          "ShippingMethodId"
+         ],
+         [
+          "索引",
+          "IX_Orders_Status_OrderedAt",
+          "Status, OrderedAt"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Favorites(お気に入り)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "不可",
+          "FK→Customers(CASCADE)",
+          "会員"
+         ],
+         [
+          "ProductId",
+          "int",
+          "不可",
+          "FK→Products(NO ACTION)",
+          "商品"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "登録日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_Favorites_Customers_CustomerId",
+          "FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "制約",
+          "FK_Favorites_Products_ProductId",
+          "FOREIGN KEY ([ProductId]) REFERENCES [Products] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "一意索引",
+          "IX_Favorites_CustomerId_ProductId",
+          "CustomerId, ProductId"
+         ],
+         [
+          "索引",
+          "IX_Favorites_ProductId",
+          "ProductId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Reviews(レビュー)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "ProductId",
+          "int",
+          "不可",
+          "FK→Products(CASCADE)",
+          "対象商品"
+         ],
+         [
+          "CustomerId",
+          "int",
+          "不可",
+          "FK→Customers(NO ACTION)",
+          "投稿者"
+         ],
+         [
+          "Rating",
+          "int",
+          "不可",
+          "",
+          "評価。CHECK 制約で 1〜5"
+         ],
+         [
+          "Title",
+          "nvarchar(80)",
+          "不可",
+          "",
+          "タイトル"
+         ],
+         [
+          "Body",
+          "nvarchar(1000)",
+          "不可",
+          "",
+          "本文"
+         ],
+         [
+          "Status",
+          "int",
+          "不可",
+          "",
+          "0=承認待ち／1=公開／2=非公開"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "投稿日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "CK_Reviews_Rating",
+          "CHECK ([Rating] BETWEEN 1 AND 5)"
+         ],
+         [
+          "制約",
+          "FK_Reviews_Customers_CustomerId",
+          "FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "制約",
+          "FK_Reviews_Products_ProductId",
+          "FOREIGN KEY ([ProductId]) REFERENCES [Products] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_Reviews_CustomerId",
+          "CustomerId"
+         ],
+         [
+          "索引",
+          "IX_Reviews_ProductId_Status",
+          "ProductId, Status"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "StockTransactions(在庫増減履歴)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "bigint IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "ProductId",
+          "int",
+          "不可",
+          "FK→Products(CASCADE)",
+          "対象商品"
+         ],
+         [
+          "Type",
+          "int",
+          "不可",
+          "",
+          "種別（6.4 参照）"
+         ],
+         [
+          "Quantity",
+          "int",
+          "不可",
+          "",
+          "増減数。入庫・戻しは正、出庫は負"
+         ],
+         [
+          "BalanceAfter",
+          "int",
+          "不可",
+          "",
+          "適用後の在庫数"
+         ],
+         [
+          "OrderId",
+          "int",
+          "可",
+          "",
+          "関連注文（引き当て・戻しのとき）"
+         ],
+         [
+          "Note",
+          "nvarchar(200)",
+          "可",
+          "",
+          "メモ"
+         ],
+         [
+          "CreatedBy",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "操作者（管理者名または会員メール）"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "登録日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_StockTransactions_Products_ProductId",
+          "FOREIGN KEY ([ProductId]) REFERENCES [Products] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_StockTransactions_ProductId_CreatedAt",
+          "ProductId, CreatedAt"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "CartItems(かご明細)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "CartId",
+          "int",
+          "不可",
+          "FK→Carts(CASCADE)",
+          "かご"
+         ],
+         [
+          "ProductId",
+          "int",
+          "不可",
+          "FK→Products(NO ACTION)",
+          "商品"
+         ],
+         [
+          "Quantity",
+          "int",
+          "不可",
+          "",
+          "数量。CHECK 制約で 1 以上"
+         ],
+         [
+          "AddedAt",
+          "datetime2",
+          "不可",
+          "",
+          "投入日時(表示順に使用)"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "CK_CartItems_Quantity",
+          "CHECK ([Quantity] > 0)"
+         ],
+         [
+          "制約",
+          "FK_CartItems_Carts_CartId",
+          "FOREIGN KEY ([CartId]) REFERENCES [Carts] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "制約",
+          "FK_CartItems_Products_ProductId",
+          "FOREIGN KEY ([ProductId]) REFERENCES [Products] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "一意索引",
+          "IX_CartItems_CartId_ProductId",
+          "CartId, ProductId"
+         ],
+         [
+          "索引",
+          "IX_CartItems_ProductId",
+          "ProductId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "OrderItems(注文明細)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "OrderId",
+          "int",
+          "不可",
+          "FK→Orders(CASCADE)",
+          "注文"
+         ],
+         [
+          "ProductId",
+          "int",
+          "不可",
+          "FK→Products(NO ACTION)",
+          "商品"
+         ],
+         [
+          "ProductCode",
+          "nvarchar(30)",
+          "不可",
+          "",
+          "確定時の商品コード・商品名"
+         ],
+         [
+          "ProductName",
+          "nvarchar(120)",
+          "不可",
+          "",
+          "確定時の商品コード・商品名"
+         ],
+         [
+          "ImageUrl",
+          "nvarchar(200)",
+          "可",
+          "",
+          "確定時の画像 URL"
+         ],
+         [
+          "UnitPrice",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "確定時の税抜単価"
+         ],
+         [
+          "TaxRate",
+          "decimal(5,4)",
+          "不可",
+          "",
+          "確定時の税率"
+         ],
+         [
+          "Quantity",
+          "int",
+          "不可",
+          "",
+          "数量"
+         ],
+         [
+          "LineAmountExcludingTax",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "明細金額（税抜）"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_OrderItems_Orders_OrderId",
+          "FOREIGN KEY ([OrderId]) REFERENCES [Orders] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "制約",
+          "FK_OrderItems_Products_ProductId",
+          "FOREIGN KEY ([ProductId]) REFERENCES [Products] ([Id]) ON DELETE NO ACTION"
+         ],
+         [
+          "索引",
+          "IX_OrderItems_OrderId",
+          "OrderId"
+         ],
+         [
+          "索引",
+          "IX_OrderItems_ProductId",
+          "ProductId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "OrderStatusHistories(注文状態遷移履歴)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "bigint IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "OrderId",
+          "int",
+          "不可",
+          "FK→Orders(CASCADE)",
+          "対象注文"
+         ],
+         [
+          "FromStatus",
+          "int",
+          "可",
+          "",
+          "遷移元。受付時は NULL"
+         ],
+         [
+          "ToStatus",
+          "int",
+          "不可",
+          "",
+          "遷移先"
+         ],
+         [
+          "ChangedBy",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "操作者"
+         ],
+         [
+          "Note",
+          "nvarchar(200)",
+          "可",
+          "",
+          "備考・理由"
+         ],
+         [
+          "ChangedAt",
+          "datetime2",
+          "不可",
+          "",
+          "変更日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_OrderStatusHistories_Orders_OrderId",
+          "FOREIGN KEY ([OrderId]) REFERENCES [Orders] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_OrderStatusHistories_OrderId",
+          "OrderId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "Payments(決済)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "int IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "OrderId",
+          "int",
+          "不可",
+          "FK→Orders(CASCADE) 一意",
+          "対象注文。一意（注文 1 件につき決済 1 件）"
+         ],
+         [
+          "Type",
+          "int",
+          "不可",
+          "",
+          "決済方式（6.4 参照）"
+         ],
+         [
+          "ProviderCode",
+          "nvarchar(30)",
+          "可",
+          "",
+          "決済代行会社のコード。オフライン決済では NULL"
+         ],
+         [
+          "ProviderPaymentId",
+          "nvarchar(80)",
+          "可",
+          "",
+          "決済代行会社側の決済 ID。取消・返金で使う"
+         ],
+         [
+          "Status",
+          "int",
+          "不可",
+          "",
+          "決済状態（8.3 参照）"
+         ],
+         [
+          "Amount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "請求金額"
+         ],
+         [
+          "CapturedAmount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "売上確定額"
+         ],
+         [
+          "RefundedAmount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "返金額"
+         ],
+         [
+          "Currency",
+          "nvarchar(3)",
+          "不可",
+          "",
+          "通貨。本システムは JPY のみ"
+         ],
+         [
+          "IdempotencyKey",
+          "nvarchar(64)",
+          "可",
+          "",
+          "与信要求の冪等キー"
+         ],
+         [
+          "CardBrand",
+          "nvarchar(20)",
+          "可",
+          "",
+          "カード情報はこの 2 つだけ保存する。カード番号とセキュリティコードは保存しない"
+         ],
+         [
+          "CardLast4",
+          "nvarchar(4)",
+          "可",
+          "",
+          "カード情報はこの 2 つだけ保存する。カード番号とセキュリティコードは保存しない"
+         ],
+         [
+          "ActionUrl",
+          "nvarchar(300)",
+          "可",
+          "",
+          "3-D セキュアの遷移先とワンタイムトークン。認証後は消す"
+         ],
+         [
+          "ActionToken",
+          "nvarchar(64)",
+          "可",
+          "",
+          "3-D セキュアの遷移先とワンタイムトークン。認証後は消す"
+         ],
+         [
+          "PaymentSlipNo",
+          "nvarchar(40)",
+          "可",
+          "",
+          "コンビニ払いの払込票番号と支払先"
+         ],
+         [
+          "PaymentSlipStore",
+          "nvarchar(40)",
+          "可",
+          "",
+          "コンビニ払いの払込票番号と支払先"
+         ],
+         [
+          "ExpiresAt",
+          "datetime2",
+          "可",
+          "",
+          "与信期限または支払期限"
+         ],
+         [
+          "FailureCode",
+          "nvarchar(40)",
+          "可",
+          "",
+          "失敗時のコードと日本語メッセージ"
+         ],
+         [
+          "FailureMessage",
+          "nvarchar(200)",
+          "可",
+          "",
+          "失敗時のコードと日本語メッセージ"
+         ],
+         [
+          "AuthorizedAt",
+          "datetime2",
+          "可",
+          "",
+          "各操作の日時"
+         ],
+         [
+          "CapturedAt",
+          "datetime2",
+          "可",
+          "",
+          "各操作の日時"
+         ],
+         [
+          "RefundedAt",
+          "datetime2",
+          "可",
+          "",
+          "各操作の日時"
+         ],
+         [
+          "VoidedAt",
+          "datetime2",
+          "可",
+          "",
+          "各操作の日時"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "作成"
+         ],
+         [
+          "UpdatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "更新日時"
+         ],
+         [
+          "RowVersion",
+          "rowversion",
+          "可",
+          "",
+          "同時更新検知用"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "CK_Payments_Amount",
+          "CHECK ([Amount] >= 0 AND [CapturedAmount] >= 0 AND [RefundedAmount] >= 0)"
+         ],
+         [
+          "制約",
+          "FK_Payments_Orders_OrderId",
+          "FOREIGN KEY ([OrderId]) REFERENCES [Orders] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_Payments_ActionToken",
+          "ActionToken"
+         ],
+         [
+          "一意索引",
+          "IX_Payments_OrderId",
+          "OrderId"
+         ],
+         [
+          "索引",
+          "IX_Payments_ProviderPaymentId",
+          "ProviderPaymentId"
+         ],
+         [
+          "索引",
+          "IX_Payments_Status_CreatedAt",
+          "Status, CreatedAt"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "PaymentWebhookEvents(決済通知(Webhook))",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "bigint IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "ProviderCode",
+          "nvarchar(30)",
+          "不可",
+          "",
+          "決済代行会社と通知 ID。組み合わせで一意"
+         ],
+         [
+          "EventId",
+          "nvarchar(80)",
+          "不可",
+          "",
+          "決済代行会社と通知 ID。組み合わせで一意"
+         ],
+         [
+          "EventType",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "通知の種類"
+         ],
+         [
+          "PayloadJson",
+          "nvarchar(2000)",
+          "可",
+          "",
+          "受信した本文"
+         ],
+         [
+          "SignatureValid",
+          "bit",
+          "不可",
+          "",
+          "署名検証の結果"
+         ],
+         [
+          "Result",
+          "nvarchar(200)",
+          "可",
+          "",
+          "処理できたかと、その説明"
+         ],
+         [
+          "Processed",
+          "bit",
+          "不可",
+          "",
+          "処理できたかと、その説明"
+         ],
+         [
+          "PaymentId",
+          "int",
+          "可",
+          "",
+          "関連する決済"
+         ],
+         [
+          "ReceivedAt",
+          "datetime2",
+          "不可",
+          "",
+          "受信"
+         ],
+         [
+          "ProcessedAt",
+          "datetime2",
+          "可",
+          "",
+          "処理日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "一意索引",
+          "IX_PaymentWebhookEvents_ProviderCode_EventId",
+          "ProviderCode, EventId"
+         ],
+         [
+          "索引",
+          "IX_PaymentWebhookEvents_ReceivedAt",
+          "ReceivedAt"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "SandboxGatewayRecords(疑似決済会社の台帳)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "bigint IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "PaymentId",
+          "nvarchar(80)",
+          "不可",
+          "一意",
+          "決済代行会社側の決済 ID（一意）"
+         ],
+         [
+          "IdempotencyKey",
+          "nvarchar(64)",
+          "可",
+          "",
+          "冪等キー。同じキーの再要求には同じ応答を返す"
+         ],
+         [
+          "MerchantOrderNo",
+          "nvarchar(40)",
+          "可",
+          "",
+          "加盟店（本システム）側の注文番号"
+         ],
+         [
+          "Status",
+          "int",
+          "不可",
+          "",
+          "台帳上の状態と金額"
+         ],
+         [
+          "Amount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "台帳上の状態と金額"
+         ],
+         [
+          "CapturedAmount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "台帳上の状態と金額"
+         ],
+         [
+          "RefundedAmount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "台帳上の状態と金額"
+         ],
+         [
+          "CardBrand",
+          "nvarchar(20)",
+          "可",
+          "",
+          "カードのブランドと下 4 桁のみ"
+         ],
+         [
+          "CardLast4",
+          "nvarchar(4)",
+          "可",
+          "",
+          "カードのブランドと下 4 桁のみ"
+         ],
+         [
+          "ThreeDSecureToken",
+          "nvarchar(64)",
+          "可",
+          "",
+          "本人認証用のワンタイムトークン"
+         ],
+         [
+          "SlipNo",
+          "nvarchar(40)",
+          "可",
+          "",
+          "払込票番号と期限"
+         ],
+         [
+          "ExpiresAt",
+          "datetime2",
+          "可",
+          "",
+          "払込票番号と期限"
+         ],
+         [
+          "LastResponseJson",
+          "nvarchar(2000)",
+          "可",
+          "",
+          "冪等キーで再要求されたときに返す応答"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "登録日時"
+         ],
+         [
+          "UpdatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "更新日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "索引",
+          "IX_SandboxGatewayRecords_IdempotencyKey",
+          "IdempotencyKey"
+         ],
+         [
+          "一意索引",
+          "IX_SandboxGatewayRecords_PaymentId",
+          "PaymentId"
+         ],
+         [
+          "索引",
+          "IX_SandboxGatewayRecords_ThreeDSecureToken",
+          "ThreeDSecureToken"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "PaymentTransactions(決済代行会社とのやり取り)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "列名",
+         "型",
+         "NULL",
+         "キー",
+         "説明"
+        ],
+        "widths": [
+         "38mm",
+         "28mm",
+         "12mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Id",
+          "bigint IDENTITY",
+          "不可",
+          "PK",
+          "主キー"
+         ],
+         [
+          "PaymentId",
+          "int",
+          "不可",
+          "FK→Payments(CASCADE)",
+          "対象決済"
+         ],
+         [
+          "Type",
+          "int",
+          "不可",
+          "",
+          "与信／確定／取消／返金／本人認証／通知／払込票発行"
+         ],
+         [
+          "Amount",
+          "decimal(18,2)",
+          "不可",
+          "",
+          "この操作の対象金額"
+         ],
+         [
+          "Succeeded",
+          "bit",
+          "不可",
+          "",
+          "成功したか"
+         ],
+         [
+          "ProviderTransactionId",
+          "nvarchar(80)",
+          "可",
+          "",
+          "決済代行会社側の取引 ID"
+         ],
+         [
+          "ResultCode",
+          "nvarchar(40)",
+          "可",
+          "",
+          "結果コードとメッセージ"
+         ],
+         [
+          "Message",
+          "nvarchar(200)",
+          "可",
+          "",
+          "結果コードとメッセージ"
+         ],
+         [
+          "RequestJson",
+          "nvarchar(2000)",
+          "可",
+          "",
+          "送受信内容。秘匿情報はマスク済み"
+         ],
+         [
+          "ResponseJson",
+          "nvarchar(2000)",
+          "可",
+          "",
+          "送受信内容。秘匿情報はマスク済み"
+         ],
+         [
+          "CreatedBy",
+          "nvarchar(60)",
+          "不可",
+          "",
+          "操作者"
+         ],
+         [
+          "CreatedAt",
+          "datetime2",
+          "不可",
+          "",
+          "日時"
+         ]
+        ]
+       }
+      },
+      {
+       "table": {
+        "head": [
+         "種類",
+         "名前",
+         "定義"
+        ],
+        "widths": [
+         "20mm",
+         "62mm",
+         ""
+        ],
+        "rows": [
+         [
+          "制約",
+          "FK_PaymentTransactions_Payments_PaymentId",
+          "FOREIGN KEY ([PaymentId]) REFERENCES [Payments] ([Id]) ON DELETE CASCADE"
+         ],
+         [
+          "索引",
+          "IX_PaymentTransactions_PaymentId_CreatedAt",
+          "PaymentId, CreatedAt"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "区分値",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "区分",
+         "値と意味"
+        ],
+        "widths": [
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "OrderStatus",
+          "10 受付 / 20 入金確認済 / 30 出荷準備中 / 40 出荷済 / 50 完了 / 90 キャンセル / 95 返金済"
+         ],
+         [
+          "StockTransactionType",
+          "1 入庫 / 2 出庫(注文引き当て) / 3 返品・キャンセル戻し / 4 棚卸調整"
+         ],
+         [
+          "PointTransactionType",
+          "1 購入付与 / 2 利用 / 3 キャンセル返還 / 4 手動調整(付与取消を含む)"
+         ],
+         [
+          "DiscountType",
+          "1 定額(円) / 2 定率(%)"
+         ],
+         [
+          "ReviewStatus",
+          "0 承認待ち / 1 公開 / 2 非公開"
+         ],
+         [
+          "AdminRole",
+          "1 Staff / 9 Administrator"
+         ],
+         [
+          "PaymentType",
+          "1 カード / 2 コンビニ払い / 3 銀行振込 / 4 代金引換"
+         ],
+         [
+          "PaymentStatus",
+          "0 決済不要 / 10 未決済 / 15 本人認証待ち / 20 入金待ち / 30 与信済 / 40 売上確定 / 50 一部返金 / 60 返金済 / 70 与信取消 / 90 決済失敗 / 95 期限切れ"
+         ],
+         [
+          "PaymentTransactionType",
+          "1 与信 / 2 売上確定 / 3 与信取消 / 4 返金 / 5 本人認証 / 6 通知受信 / 7 払込票発行"
+         ],
+         [
+          "PaymentCaptureMode",
+          "0 出荷時に確定(OnShipment) / 1 注文時に即時確定(Immediate)"
+         ],
+         [
+          "ProductSort",
+          "0 おすすめ順 / 1 新着順 / 2 価格が安い順 / 3 価格が高い順 / 4 評価が高い順"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "外部インターフェース",
+   "sections": [
+    {
+     "title": "ルート一覧(購入者向け)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "メソッド",
+         "パス",
+         "処理",
+         "主な入力"
+        ],
+        "widths": [
+         "18mm",
+         "56mm",
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "GET",
+          "/",
+          "トップ",
+          "―"
+         ],
+         [
+          "GET",
+          "/products",
+          "商品一覧",
+          "keyword, categoryId, minPrice, maxPrice, inStockOnly, sort, page"
+         ],
+         [
+          "GET",
+          "/products/details/{id}",
+          "商品詳細",
+          "id"
+         ],
+         [
+          "POST",
+          "/products/review",
+          "レビュー投稿(会員)",
+          "ProductId, Rating, Title, Body"
+         ],
+         [
+          "GET",
+          "/image/product/{id}",
+          "商品画像(SVG)",
+          "id"
+         ],
+         [
+          "GET",
+          "/cart",
+          "かご",
+          "couponCode"
+         ],
+         [
+          "POST",
+          "/cart/add",
+          "かごへ投入",
+          "productId, quantity, returnUrl"
+         ],
+         [
+          "POST",
+          "/cart/update",
+          "数量変更",
+          "cartItemId, quantity"
+         ],
+         [
+          "POST",
+          "/cart/remove",
+          "明細削除",
+          "cartItemId"
+         ],
+         [
+          "POST",
+          "/cart/clear",
+          "かごを空にする",
+          "―"
+         ],
+         [
+          "POST",
+          "/cart/applycoupon",
+          "クーポン試算",
+          "couponCode"
+         ],
+         [
+          "GET",
+          "/checkout",
+          "注文手続き(会員)",
+          "―"
+         ],
+         [
+          "POST",
+          "/checkout/recalculate",
+          "金額の再計算",
+          "CheckoutForm"
+         ],
+         [
+          "POST",
+          "/checkout/confirm",
+          "確認画面",
+          "CheckoutForm"
+         ],
+         [
+          "POST",
+          "/checkout/place",
+          "注文確定",
+          "CheckoutForm + カード情報"
+         ],
+         [
+          "GET",
+          "/checkout/complete/{id}",
+          "注文完了",
+          "id"
+         ],
+         [
+          "GET/POST",
+          "/account/login",
+          "ログイン",
+          "Email, Password, ReturnUrl"
+         ],
+         [
+          "POST",
+          "/account/logout",
+          "ログアウト",
+          "―"
+         ],
+         [
+          "GET/POST",
+          "/account/register",
+          "会員登録",
+          "RegisterViewModel"
+         ],
+         [
+          "GET",
+          "/account",
+          "マイページ",
+          "―"
+         ],
+         [
+          "GET",
+          "/account/orders",
+          "注文履歴",
+          "page"
+         ],
+         [
+          "GET",
+          "/account/orderdetail/{id}",
+          "注文詳細",
+          "id"
+         ],
+         [
+          "POST",
+          "/account/cancelorder",
+          "注文キャンセル",
+          "id, reason"
+         ],
+         [
+          "GET",
+          "/account/favorites",
+          "お気に入り",
+          "―"
+         ],
+         [
+          "POST",
+          "/account/togglefavorite",
+          "お気に入り登録/解除",
+          "productId, returnUrl"
+         ],
+         [
+          "GET",
+          "/account/points",
+          "ポイント履歴",
+          "―"
+         ],
+         [
+          "GET",
+          "/account/addresses",
+          "お届け先一覧",
+          "―"
+         ],
+         [
+          "GET/POST",
+          "/account/addressedit[/{id}]",
+          "お届け先の追加・編集",
+          "CustomerAddress"
+         ],
+         [
+          "POST",
+          "/account/addressdelete",
+          "お届け先削除",
+          "id"
+         ],
+         [
+          "GET/POST",
+          "/account/profile",
+          "会員情報変更",
+          "RegisterViewModel(メール以外)"
+         ],
+         [
+          "GET/POST",
+          "/account/password",
+          "パスワード変更",
+          "ChangePasswordViewModel"
+         ],
+         [
+          "GET",
+          "/home/guide",
+          "ご利用ガイド",
+          "―"
+         ],
+         [
+          "GET/POST",
+          "/home/contact",
+          "お問い合わせ",
+          "Name, Email, Subject, Body"
+         ],
+         [
+          "GET",
+          "/home/error",
+          "例外画面(本番相当)",
+          "―"
+         ],
+         [
+          "GET",
+          "/home/status/{code}",
+          "状態コードの案内",
+          "code"
+         ],
+         [
+          "GET/POST",
+          "/payments/3ds/{token}",
+          "3-D セキュア",
+          "token, approved"
+         ],
+         [
+          "POST",
+          "/payments/webhook/{provider}",
+          "決済通知の受信(認証なし・署名検証)",
+          "本文、X-Sandboxpay-Signature"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "ルート一覧(管理画面)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "メソッド",
+         "パス",
+         "処理",
+         "主な入力"
+        ],
+        "widths": [
+         "18mm",
+         "56mm",
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "GET/POST",
+          "/admin/auth/login",
+          "管理ログイン",
+          "loginId, password, returnUrl"
+         ],
+         [
+          "POST",
+          "/admin/auth/logout",
+          "ログアウト",
+          "―"
+         ],
+         [
+          "GET",
+          "/admin",
+          "ダッシュボード",
+          "―"
+         ],
+         [
+          "GET",
+          "/admin/orders",
+          "受注一覧",
+          "keyword, status, from, to, page"
+         ],
+         [
+          "GET",
+          "/admin/orders/details/{id}",
+          "受注詳細",
+          "id"
+         ],
+         [
+          "POST",
+          "/admin/orders/changestatus",
+          "ステータス変更",
+          "id, to, note, trackingNo"
+         ],
+         [
+          "POST",
+          "/admin/orders/note",
+          "管理メモ",
+          "id, adminNote"
+         ],
+         [
+          "GET",
+          "/admin/orders/exportcsv",
+          "受注 CSV",
+          "from, to"
+         ],
+         [
+          "GET",
+          "/admin/products",
+          "商品一覧",
+          "keyword, categoryId, published, page"
+         ],
+         [
+          "GET/POST",
+          "/admin/products/edit[/{id}]",
+          "商品登録・編集",
+          "Product"
+         ],
+         [
+          "POST",
+          "/admin/products/togglepublish",
+          "公開切替",
+          "id, published, returnUrl"
+         ],
+         [
+          "POST",
+          "/admin/products/stock",
+          "在庫入出庫",
+          "id, quantity, type, note"
+         ],
+         [
+          "GET",
+          "/admin/categories",
+          "カテゴリ一覧",
+          "―"
+         ],
+         [
+          "GET/POST",
+          "/admin/categories/edit[/{id}]",
+          "カテゴリ登録・編集",
+          "Category"
+         ],
+         [
+          "POST",
+          "/admin/categories/delete",
+          "カテゴリ削除",
+          "id"
+         ],
+         [
+          "GET",
+          "/admin/customers",
+          "会員一覧",
+          "keyword, page"
+         ],
+         [
+          "GET",
+          "/admin/customers/details/{id}",
+          "会員詳細",
+          "id"
+         ],
+         [
+          "POST",
+          "/admin/customers/toggleactive",
+          "有効/無効",
+          "id, active"
+         ],
+         [
+          "POST",
+          "/admin/customers/adjustpoints",
+          "ポイント調整(Administrator)",
+          "id, points, note"
+         ],
+         [
+          "GET",
+          "/admin/coupons",
+          "クーポン一覧",
+          "―"
+         ],
+         [
+          "GET/POST",
+          "/admin/coupons/edit[/{id}]",
+          "クーポン登録・編集",
+          "Coupon"
+         ],
+         [
+          "GET",
+          "/admin/reviews",
+          "レビュー一覧",
+          "status"
+         ],
+         [
+          "POST",
+          "/admin/reviews/setstatus",
+          "公開状態変更",
+          "id, status, filter"
+         ],
+         [
+          "GET",
+          "/admin/inquiries",
+          "お問い合わせ一覧",
+          "handled"
+         ],
+         [
+          "POST",
+          "/admin/inquiries/handle",
+          "対応記録",
+          "id, replyNote"
+         ],
+         [
+          "GET",
+          "/admin/reports",
+          "売上レポート",
+          "from, to"
+         ],
+         [
+          "GET",
+          "/admin/settings",
+          "サイト設定(Administrator)",
+          "―"
+         ],
+         [
+          "POST",
+          "/admin/settings/save",
+          "設定保存(Administrator)",
+          "key, value"
+         ],
+         [
+          "GET",
+          "/admin/payments",
+          "決済一覧",
+          "keyword, status, type, page"
+         ],
+         [
+          "GET",
+          "/admin/payments/webhooks",
+          "決済通知ログ",
+          "―"
+         ],
+         [
+          "POST",
+          "/admin/payments/capture",
+          "売上確定",
+          "orderId"
+         ],
+         [
+          "POST",
+          "/admin/payments/void",
+          "与信取消",
+          "orderId"
+         ],
+         [
+          "POST",
+          "/admin/payments/refund",
+          "返金",
+          "orderId, amount, reason"
+         ],
+         [
+          "POST",
+          "/admin/payments/simulateslippaid",
+          "入金通知の送信(検証用)",
+          "orderId"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "疑似決済会社 REST API(/sandbox-psp/v1)",
+     "break": false,
+     "blocks": [
+      {
+       "p": "共通ヘッダー Authorization: Bearer {ApiKey}(不一致は 401)、Idempotency-Key。成功は 200、決済の拒否・失敗は 402。応答は id・transaction_id・status・code・message・action_url・amount・expires_at・card{brand,last4}・slip の共通形式。"
+      },
+      {
+       "table": {
+        "head": [
+         "メソッド",
+         "パス",
+         "用途",
+         "主な本文"
+        ],
+        "widths": [
+         "16mm",
+         "56mm",
+         "26mm",
+         ""
+        ],
+        "rows": [
+         [
+          "POST",
+          "/v1/payments",
+          "与信",
+          "order_no, amount, capture, card{number, exp_month, exp_year, cvc}"
+         ],
+         [
+          "POST",
+          "/v1/payments/{id}/capture",
+          "売上確定",
+          "amount"
+         ],
+         [
+          "POST",
+          "/v1/payments/{id}/void",
+          "与信取消",
+          "(なし)"
+         ],
+         [
+          "POST",
+          "/v1/payments/{id}/refund",
+          "返金",
+          "amount, reason"
+         ],
+         [
+          "POST",
+          "/v1/slips",
+          "払込票発行",
+          "order_no, amount, customer_name, expires_at"
+         ],
+         [
+          "POST",
+          "/v1/three-d-secure/confirm",
+          "本人認証の結果",
+          "token, approved"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "決済通知(Webhook)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "項目",
+         "内容"
+        ],
+        "widths": [
+         "30mm",
+         ""
+        ],
+        "rows": [
+         [
+          "受信 URL",
+          "POST /payments/webhook/{provider}(認証なし)"
+         ],
+         [
+          "署名",
+          "X-Sandboxpay-Signature ヘッダー。本文と共有シークレットの HMAC-SHA256(16 進小文字)"
+         ],
+         [
+          "検証",
+          "署名不一致は反映せず記録だけ残して 400"
+         ],
+         [
+          "二重受信",
+          "(ProviderCode, EventId) の一意制約で 1 回だけ処理。再送時は行を増やさない"
+         ],
+         [
+          "対応する通知",
+          "payment.captured(入金)/ payment.failed / payment.expired"
+         ],
+         [
+          "入金時の処理",
+          "決済を売上確定にし、注文を受付 → 入金確認済へ進める"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "処理仕様",
+   "sections": [
+    {
+     "title": "金額計算(PricingCalculator)",
+     "break": false,
+     "blocks": [
+      {
+       "code": "1 商品計(税抜)   = Σ(税抜単価 × 数量)            … 数量 0 以下は無視\n2 クーポン割引     = 定額: 設定額 / 定率: floor(商品計 × 率)、上限額で頭打ち、商品計を超えない、最低注文金額未満は 0\n3 割引の按分       = 税率ごとの金額比で floor(割引 × 区分金額 ÷ 商品計)、端数は最大の区分に寄せる(合計は必ず一致)\n4 消費税           = 区分ごとに floor((区分の税抜額 − 按分割引額) × 税率)、0.08 以下を Tax8、それ以外を Tax10\n5 割引後の税込金額 = 商品計 − 割引 + 消費税合計\n6 送料             = 無料閾値があり 5 ≧ 閾値なら 0、そうでなければ配送方法の送料\n7 決済手数料       = 支払方法の手数料(税込)\n8 利用ポイント     = max(0, 希望) を 保有残高 と「ポイント利用前の請求額」の小さい方まで切り詰め\n9 請求金額         = 5 + 送料 + 手数料 − 利用ポイント\n10 付与ポイント    = floor((商品計 − 割引) × 付与率)      … 送料・手数料は対象外"
+      },
+      {
+       "p": "カート画面・注文確認・注文確定のすべてがこの 1 か所を通るため、表示額と請求額は一致する。設計書の計算例(商品 26,380 円・SPRING10・代引・ポイント 1,200 利用 → 請求 25,217 円・付与 237 pt)はテストと実機の双方で確認済みと記載されている。"
+      }
+     ]
+    },
+    {
+     "title": "注文ステータスの遷移",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "現在",
+         "遷移できる先",
+         "備考"
+        ],
+        "widths": [
+         "28mm",
+         "60mm",
+         ""
+        ],
+        "rows": [
+         [
+          "受付",
+          "入金確認済 / 出荷準備中 / キャンセル",
+          "会員もキャンセル可"
+         ],
+         [
+          "入金確認済",
+          "出荷準備中 / キャンセル / 返金済",
+          "会員もキャンセル可"
+         ],
+         [
+          "出荷準備中",
+          "出荷済 / キャンセル / 返金済",
+          "会員もキャンセル可"
+         ],
+         [
+          "出荷済",
+          "完了 / 返金済",
+          "キャンセル不可"
+         ],
+         [
+          "完了",
+          "返金済",
+          "―"
+         ],
+         [
+          "キャンセル / 返金済",
+          "(終端)",
+          "―"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "OrderWorkflow.NextStatuses を管理画面の選択肢生成と更新処理の両方が参照し、画面に出ない遷移を直接 POST しても拒否する。売上集計の対象は入金確認済・出荷準備中・出荷済・完了。"
+      }
+     ]
+    },
+    {
+     "title": "決済の状態と注文との連動",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "注文の操作",
+         "決済側の処理"
+        ],
+        "widths": [
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "注文確定(カード)",
+          "与信(未決済 → 与信済、即時売上設定なら売上確定)。要認証なら本人認証待ち → 3-D セキュア画面"
+         ],
+         [
+          "注文確定(コンビニ)",
+          "払込票発行(未決済 → 入金待ち)、期限は SlipExpiryDays 日"
+         ],
+         [
+          "受付 → 入金確認済",
+          "銀行振込・代引のときだけ入金を記録(カード・コンビニは決済代行会社の結果に従う)"
+         ],
+         [
+          "出荷準備中 → 出荷済",
+          "与信済のカードを売上確定(PaymentCaptureMode=OnShipment のとき)"
+         ],
+         [
+          "出荷済 → 完了",
+          "代引は回収済みとして記録"
+         ],
+         [
+          "→ キャンセル / 返金済",
+          "与信済なら取消、売上確定済なら全額返金"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "冪等キーは auth-{注文番号}-{試行回数} の形で与信要求に付け、同じキーの再要求には同じ応答を返す(SandboxGatewayRecords.LastResponseJson)。売上確定は与信済、返金は売上確定済のときだけ受け付ける。"
+      }
+     ]
+    },
+    {
+     "title": "カード検査(CardValidator)",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "Luhn の検査数字。不一致は invalid_number。",
+        "ブランド判定: VISA / Mastercard / AMEX / JCB / Diners。対応外は unsupported_brand。",
+        "有効期限は当月末まで有効。",
+        "セキュリティコードの桁数をブランドごとに検査(不一致は invalid_cvc)。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "初期データ(DataSeeder)",
+     "break": false,
+     "blocks": [
+      {
+       "p": "起動時(DataSeeder.InitializeAsync)にマイグレーションを適用し、Products が 0 件のときだけ初期データを投入する(設定・配送方法・支払方法・管理者はそれぞれ不足分だけ追加)。続けて、決済レコードの無い注文に支払方法と注文状態から決済レコードを補う(BackfillMissingPaymentsAsync、決済連携追加前の DB 向け)。"
+      },
+      {
+       "table": {
+        "head": [
+         "種別",
+         "件数・内容"
+        ],
+        "widths": [
+         "30mm",
+         ""
+        ],
+        "rows": [
+         [
+          "カテゴリ",
+          "19(大分類 5 + 小分類 14)"
+         ],
+         [
+          "商品",
+          "47(10% と 8% が混在、参考価格・在庫 0・在庫僅少を含む)"
+         ],
+         [
+          "会員",
+          "3(ポイント・住所帳あり)"
+         ],
+         [
+          "管理者",
+          "2(admin=Administrator、staff=Staff)"
+         ],
+         [
+          "受注",
+          "45(直近 60 日に分散、7 種のステータス)と決済 45"
+         ],
+         [
+          "レビュー",
+          "11(公開 9・承認待ち 2)"
+         ],
+         [
+          "配送方法",
+          "通常配送 660 円(税込 10,000 円以上無料・3 日)/ お急ぎ便 1,100 円(1 日)/ クール便 1,320 円(2 日)"
+         ],
+         [
+          "支払方法",
+          "クレジットカード 0 円 / 銀行振込 0 円 / 代金引換 330 円 / コンビニ払い 220 円"
+         ],
+         [
+          "クーポン",
+          "WELCOME500(500 円・税抜 3,000 円以上・1 人 1 回)/ SPRING10(10%・上限 3,000 円・税抜 10,000 円以上・全体 200 回・1 人 2 回)/ EXPIRED1000(期限切れ検証用)"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "件数は設計書の記載による。撮影用 DB でも商品 47・会員 3・受注 45・決済 45 を確認した。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "非機能",
+   "sections": [
+    {
+     "title": "セキュリティ",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "観点",
+         "対策"
+        ],
+        "widths": [
+         "32mm",
+         ""
+        ],
+        "rows": [
+         [
+          "カード情報",
+          "カード番号とセキュリティコードは DB・通信ログ・画面に保存しない。保持はブランドと下 4 桁のみ。通信ログ(RequestJson)はカード番号を含まない形にしてから保存"
+         ],
+         [
+          "パスワード",
+          "PBKDF2(HMAC-SHA256、210,000 回、ソルト 16 バイト、出力 32 バイト)を PBKDF2$反復回数$ソルト$ハッシュ で保存。照合は FixedTimeEquals"
+         ],
+         [
+          "認証",
+          "Cookie 2 スキーム(HttpOnly)。会員 14 日・管理 8 時間のスライド期限。毎リクエスト OnValidatePrincipal で実在と IsActive を確認し、無効化で即失効"
+         ],
+         [
+          "認可",
+          "ポリシー CustomerOnly / AdminOnly / AdministratorOnly。サイト設定・ポイント調整は AdministratorOnly(メニュー非表示に加えてアクション側でも認可)"
+         ],
+         [
+          "CSRF",
+          "更新系 POST に ValidateAntiForgeryToken(Webhook 受信は IgnoreAntiforgeryToken + 署名検証)"
+         ],
+         [
+          "他人のデータ",
+          "注文・お届け先は Id と CustomerId の両方で問い合わせ、他会員のものは 404"
+         ],
+         [
+          "SQL インジェクション",
+          "EF Core のパラメーター化。生 SQL は ExecuteSqlInterpolated の自動パラメーター化"
+         ],
+         [
+          "XSS",
+          "Razor の HTML エンコード。Html.Raw は不使用。SVG 生成も HtmlEncode"
+         ],
+         [
+          "オープンリダイレクト",
+          "戻り先 URL は Url.IsLocalUrl で検証"
+         ],
+         [
+          "決済 API・通知",
+          "API キー(Bearer)、Webhook は HMAC-SHA256 署名と通知 ID の一意制約"
+         ],
+         [
+          "未実装",
+          "ログイン試行回数の制限、二要素認証、パスワードリセット、CSP ヘッダー、HTTPS の強制(開発時は HTTP)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "エラー処理・ログ",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "開発環境は詳細例外ページ、それ以外は /home/error と HSTS・HTTPS リダイレクト。",
+        "状態コード(404 等)は /home/status/{code} で案内(UseStatusCodePagesWithReExecute)。",
+        "処理結果は TempData(Success / Error / Info)でリダイレクト先に引き継いで表示。",
+        "ログは ASP.NET Core 標準のロガー(既定 Information、Microsoft.AspNetCore と EF のコマンドは Warning)。操作履歴は注文状態遷移・在庫・ポイント・決済のやり取りとしてテーブルに残る。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "性能・可用性",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "EnableRetryOnFailure は使わない(明示的なトランザクションと併用できないため)。プロバイダー設定は EcShopDbOptions.Configure に集約しアプリ・テスト・設計時ツールで共有。",
+        "外部通信(決済)はトランザクションの外で行い、応答待ちの間に DB ロックを保持しない。",
+        "決済要求のタイムアウトは TimeoutSeconds(既定 20 秒)。",
+        "単一プロセス・単一 DB で冗長化は無い。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "設定",
+   "sections": [
+    {
+     "title": "appsettings.json",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "キー",
+         "既定値",
+         "説明"
+        ],
+        "widths": [
+         "46mm",
+         "60mm",
+         ""
+        ],
+        "rows": [
+         [
+          "ConnectionStrings:EcShop",
+          "Server=(localdb)\\EcShop;Database=EcShopDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;Encrypt=False",
+          "接続文字列(Windows 認証)"
+         ],
+         [
+          "Logging:LogLevel",
+          "Default=Information ほか",
+          "ログレベル"
+         ],
+         [
+          "AllowedHosts",
+          "*",
+          "許可するホスト"
+         ],
+         [
+          "Payments:Transport",
+          "inprocess",
+          "inprocess(プロセス内)/ rest(HTTP)"
+         ],
+         [
+          "Payments:RestBaseUrl",
+          "http://localhost:5280/sandbox-psp",
+          "rest 接続時の接続先"
+         ],
+         [
+          "Payments:ApiKey",
+          "(サンドボックス用の値。本書では伏せる)",
+          "rest 接続時の API キー。実運用では利用者シークレットや環境変数"
+         ],
+         [
+          "Payments:WebhookSecret",
+          "(サンドボックス用の値。本書では伏せる)",
+          "Webhook 署名の共有シークレット"
+         ],
+         [
+          "Payments:TimeoutSeconds",
+          "20",
+          "決済要求のタイムアウト(秒)"
+         ],
+         [
+          "Payments:SlipExpiryDays",
+          "7",
+          "コンビニ払いの支払期限(日)"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "appsettings.Development.json はログレベルのみ。launchSettings.json のプロファイル: EcShop(https 7280 / http 5280)、EcShop (HTTP only)(http 5280)。いずれも ASPNETCORE_ENVIRONMENT=Development。UserSecretsId は ecshop-local-dev。接続文字列は環境変数 ConnectionStrings__EcShop で上書きできる(本書の撮影で使用)。"
+      }
+     ]
+    },
+    {
+     "title": "サイト設定(AppSettings テーブル)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "キー",
+         "初期値",
+         "説明"
+        ],
+        "widths": [
+         "40mm",
+         "34mm",
+         ""
+        ],
+        "rows": [
+         [
+          "SiteName",
+          "Claude Store",
+          "ショップ名"
+         ],
+         [
+          "PointEarnRate",
+          "0.01",
+          "ポイント付与率"
+         ],
+         [
+          "SignupBonusPoints",
+          "500",
+          "登録ボーナス"
+         ],
+         [
+          "AutoApproveReview",
+          "false",
+          "レビュー自動公開"
+         ],
+         [
+          "ContactEmail",
+          "support@example.local",
+          "お問い合わせ窓口(表示用)"
+         ],
+         [
+          "PaymentCaptureMode",
+          "OnShipment",
+          "売上確定のタイミング"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "SettingsService がリクエスト内でキャッシュして読み出す。管理画面のサイト設定(管理者のみ)で変更する。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "ビルド・配置・運用",
+   "sections": [
+    {
+     "title": "スクリプト",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "ファイル",
+         "内容"
+        ],
+        "widths": [
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "setup-database.cmd",
+          "sqllocaldb で専用インスタンス EcShop を作成・起動し、sqlcmd があれば EcShopDb を作って db\\01_schema.sql を適用"
+         ],
+         [
+          "start.cmd",
+          "dotnet の有無を確認、インスタンスを作成または起動、ブラウザーで http://localhost:5280/ を開き dotnet run(EcShop (HTTP only))"
+         ],
+         [
+          "reset-database.cmd",
+          "確認(Y/N)の後、EcShopDb を SINGLE_USER にして DROP。次回起動で再作成"
+         ],
+         [
+          "run-tests.cmd",
+          "インスタンスを起動して dotnet test(EcShopDb_Test を作り直す)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "運用",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "バックアップ機能は無い。必要なら LocalDB の EcShopDb をバックアップする。",
+        "接続先を SQL Server Express 等に移す場合は ConnectionStrings:EcShop を変更し、db/01_schema.sql でスキーマを作成できる。",
+        "実運用で決済代行会社を差し替える場合は IPaymentGateway を実装して Program.cs で登録し、接続先・API キー・Webhook シークレットを設定、決済代行会社側に通知先 https://{ドメイン}/payments/webhook/{providerCode} を登録する(設計書 8.8)。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "テスト",
+   "sections": [
+    {
+     "title": "テストの構成",
+     "break": false,
+     "blocks": [
+      {
+       "p": "tests/EcShop.Tests(xUnit)に 128 件(Fact 76、Theory 11 の InlineData 52)。DB を使うテストは専用インスタンス上の EcShopDb_Test を毎回作り直し、DatabaseCollection(ICollectionFixture)で 1 つにまとめて並行実行の衝突を防ぐ。"
+      },
+      {
+       "table": {
+        "head": [
+         "テストクラス",
+         "件数",
+         "DB",
+         "主な観点"
+        ],
+        "widths": [
+         "42mm",
+         "12mm",
+         "10mm",
+         ""
+        ],
+        "rows": [
+         [
+          "PricingCalculatorTests",
+          "20",
+          "―",
+          "税率混在の税額、端数切捨て、クーポンの按分・上限・最低金額、送料無料判定、手数料、ポイントの上下限、付与額"
+         ],
+         [
+          "OrderWorkflowTests",
+          "22",
+          "―",
+          "許可・禁止の遷移、終端、出荷後キャンセル不可、在庫を戻す遷移、売上集計対象、表示名"
+         ],
+         [
+          "PasswordHasherTests",
+          "9",
+          "―",
+          "照合、ソルトの変化、壊れたハッシュ、平文を含まない"
+         ],
+         [
+          "CartAndCheckoutTests",
+          "18",
+          "○",
+          "投入と合算、在庫・上限、かご統合、注文確定、送料・手数料、ポイント、クーポン、期限切れ、在庫不足時の全体取消、キャンセル、他人の注文の遮断、在庫調整、採番"
+         ],
+         [
+          "AdminReportTests",
+          "6",
+          "○",
+          "商品別・カテゴリ別・日別売上、ダッシュボード、CSV、キャンセル除外"
+         ],
+         [
+          "CardValidatorTests",
+          "26",
+          "―",
+          "Luhn、ブランド判定、有効期限の境界、CVC 桁数"
+         ],
+         [
+          "WebhookSignatureTests",
+          "7",
+          "―",
+          "署名の再現性、改ざん検知、シークレット違い、署名なし・形式違い"
+         ],
+         [
+          "PaymentFlowTests",
+          "20",
+          "○",
+          "与信、カード番号非保存の走査、拒否時の取消とかご復元、3-D セキュア、売上確定、即時売上、取消、全額・一部返金、コンビニと入金通知、署名不正、再送、代引・振込、冪等キー"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "件数はテストコードの [Fact]・[InlineData] を数えて README・設計書の記載(128 件)と一致することを確認した。本書作成時にテストは実行していない。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "制約事項・既知の課題",
+   "sections": [
+    {
+     "title": "制約事項",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "決済の接続先は同梱の疑似決済会社で、実際の資金は動かない。",
+        "メール送信なし(注文確認・出荷通知・パスワードリセットは未実装)。",
+        "配送業者連携なし、追跡番号は手入力。",
+        "画像アップロードなし。",
+        "返金は注文単位(明細単位の一部返金は無い。金額指定の一部返金は可)。",
+        "ポイントの有効期限なし。",
+        "日本語・日本円のみ。",
+        "ログイン試行制限・二要素認証・CSP・HTTPS 強制は未実装。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "本書作成時の確認事項",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "3-D セキュアの画面は注文確定が必要なため撮影していない。",
+        "Home/Error(本番相当環境の例外画面)は開発環境では表示されないため撮影していない。",
+        "Products.ImageUrl の XML コメントは「/images/products/xxx.svg 形式」とあるが、wwwroot に images フォルダーは無く、未設定時は /image/product/{id} の生成画像を使う。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "ソースファイル一覧",
+   "appendix": true,
+   "sections": [
+    {
+     "title": "ファイルと役割",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "ファイル(EcShop.Web 配下、Core は明記)",
+         "役割"
+        ],
+        "widths": [
+         "78mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Program.cs",
+          "DI 登録(DbContextFactory・決済・サービス)、認証 2 スキームとポリシー、起動時の DataSeeder、ミドルウェアとルート"
+         ],
+         [
+          "Controllers/HomeController.cs",
+          "トップ・ガイド・お問い合わせ・エラー・状態コード"
+         ],
+         [
+          "Controllers/ProductsController.cs",
+          "商品一覧・詳細・レビュー投稿"
+         ],
+         [
+          "Controllers/CartController.cs",
+          "かご操作"
+         ],
+         [
+          "Controllers/CheckoutController.cs",
+          "注文手続き・再計算・確認・確定・完了"
+         ],
+         [
+          "Controllers/AccountController.cs",
+          "ログイン・登録・マイページ一式"
+         ],
+         [
+          "Controllers/ImageController.cs",
+          "商品画像の SVG 生成"
+         ],
+         [
+          "Controllers/PaymentsController.cs",
+          "3-D セキュア画面と Webhook 受信"
+         ],
+         [
+          "Controllers/SandboxPspController.cs",
+          "疑似決済会社の REST API"
+         ],
+         [
+          "Areas/Admin/Controllers/AuthController.cs",
+          "管理ログイン"
+         ],
+         [
+          "Areas/Admin/Controllers/DashboardController.cs",
+          "ダッシュボード"
+         ],
+         [
+          "Areas/Admin/Controllers/OrdersController.cs",
+          "受注一覧・詳細・状態変更・メモ・CSV"
+         ],
+         [
+          "Areas/Admin/Controllers/ProductsController.cs",
+          "商品・在庫"
+         ],
+         [
+          "Areas/Admin/Controllers/PaymentsController.cs",
+          "決済一覧・通知ログ・売上確定・取消・返金・入金通知送信"
+         ],
+         [
+          "Areas/Admin/Controllers/MasterControllers.cs",
+          "カテゴリ・会員・クーポン・レビュー・お問い合わせ・レポート・設定"
+         ],
+         [
+          "Infrastructure/Auth.cs",
+          "スキーム名・ポリシー名・クレーム"
+         ],
+         [
+          "Infrastructure/CartCookieAccessor.cs",
+          "かご Cookie"
+         ],
+         [
+          "Infrastructure/LayoutDataFilter.cs",
+          "サイト名・カテゴリツリー・かご件数の共通ビューデータ"
+         ],
+         [
+          "ViewModels/StoreViewModels.cs",
+          "画面の入力・表示モデルと検証属性"
+         ],
+         [
+          "EcShop.Core/Pricing/PricingCalculator.cs",
+          "金額計算"
+         ],
+         [
+          "EcShop.Core/Common/OrderWorkflow.cs",
+          "状態遷移規則"
+         ],
+         [
+          "EcShop.Core/Common/PasswordHasher.cs",
+          "PBKDF2"
+         ],
+         [
+          "EcShop.Core/Services/*.cs",
+          "カタログ・かご・注文・会員・管理・設定・決済の業務処理"
+         ],
+         [
+          "EcShop.Core/Payments/*.cs",
+          "決済連携(契約・設定・登録・2 つのゲートウェイ・疑似決済会社・カード検査・署名)"
+         ],
+         [
+          "EcShop.Core/Data/*.cs",
+          "DbContext・プロバイダー設定・設計時ファクトリー・初期データ・マイグレーション"
+         ],
+         [
+          "EcShop.Core/Entities/*.cs, Enums/*.cs",
+          "エンティティと区分値"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

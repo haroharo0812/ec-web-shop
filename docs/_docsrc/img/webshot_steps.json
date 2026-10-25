@@ -1,0 +1,696 @@
+{
+ "out": "C:/Users/HideoA/AppData/Local/Temp/dg-cech/ec/raw",
+ "width": 1440,
+ "height": 900,
+ "steps": [
+  {
+   "goto": "http://localhost:5391/"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c01_トップ",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/products"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c02_商品一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/products?keyword=%E3%82%B3%E3%83%BC%E3%83%92%E3%83%BC&sort=2"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c03_商品検索結果",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/products/details/1"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c04_商品詳細",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/cart"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c05_かご_空",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/login"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c06_ログイン",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/register"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c07_会員登録",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/home/guide"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c08_ご利用ガイド",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/home/contact"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c09_お問い合わせ",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/home/status/404"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "c10_エラー404",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/checkout"
+  },
+  {
+   "goto": "http://localhost:5391/account/login"
+  },
+  {
+   "fill": "#Email",
+   "value": "taro@example.com"
+  },
+  {
+   "fill": "#Password",
+   "value": "Passw0rd!"
+  },
+  {
+   "click": "form[action*='/account/login' i] button[type=submit]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "goto": "http://localhost:5391/account"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m01_マイページ",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/orders"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m02_注文履歴",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/orderdetail/17"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m03_注文詳細_カード",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/orderdetail/24"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m04_注文詳細_コンビニ",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/favorites"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m05_お気に入り",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/points"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m06_ポイント履歴",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/addresses"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m07_お届け先一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/addressedit/4"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m08_お届け先編集",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/profile"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m09_会員情報変更",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/account/password"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m10_パスワード変更",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/checkout/complete/24"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m11_注文完了_コンビニ",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/checkout/complete/17"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m12_注文完了_カード",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/products/details/3"
+  },
+  {
+   "click": "form[action*='/cart/add' i] button[type=submit]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "goto": "http://localhost:5391/products/details/2"
+  },
+  {
+   "click": "form[action*='/cart/add' i] button[type=submit]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "goto": "http://localhost:5391/cart?couponCode=SPRING10"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m13_かご",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/checkout"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m14_注文手続き",
+   "full": true
+  },
+  {
+   "clickText": "確認画面へ進む"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "m15_注文内容の確認",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a00_管理ログイン",
+   "full": true
+  },
+  {
+   "fill": "#loginId",
+   "value": "admin"
+  },
+  {
+   "fill": "#password",
+   "value": "Admin#12345"
+  },
+  {
+   "click": "form[action*='/Admin/Auth/Login' i] button[type=submit]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "goto": "http://localhost:5391/admin"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a01_ダッシュボード",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/orders"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a02_受注一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/orders/details/17"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a03_受注詳細_カード与信済",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/orders/details/24"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a04_受注詳細_コンビニ入金待ち",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/payments"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a05_決済一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/payments/webhooks"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a06_決済通知ログ",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/products"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a07_商品一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/products/edit/1"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a08_商品編集",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/products/edit"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a09_商品登録",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/categories"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a10_カテゴリ一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/categories/edit/3"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a11_カテゴリ編集",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/reviews"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a12_レビュー管理",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/customers"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a13_会員一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/customers/details/1"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a14_会員詳細",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/coupons"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a15_クーポン一覧",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/coupons/edit/2"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a16_クーポン編集",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/inquiries"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a17_お問い合わせ管理",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/reports"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a18_売上レポート",
+   "full": true
+  },
+  {
+   "goto": "http://localhost:5391/admin/settings"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a19_サイト設定",
+   "full": true
+  },
+  {
+   "eval": "document.querySelector(\"form[action*='ogout' i]\").submit()"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "goto": "http://localhost:5391/admin/auth/login"
+  },
+  {
+   "fill": "#loginId",
+   "value": "staff"
+  },
+  {
+   "fill": "#password",
+   "value": "Staff#12345"
+  },
+  {
+   "click": "form[action*='/Admin/Auth/Login' i] button[type=submit]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "goto": "http://localhost:5391/admin"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a20_ダッシュボード_運用担当",
+   "full": false
+  },
+  {
+   "goto": "http://localhost:5391/admin/settings"
+  },
+  {
+   "eval": "document.querySelectorAll('img').forEach(i=>{i.loading='eager'; i.decoding='sync';})"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "shot": "a21_運用担当でサイト設定",
+   "full": false
+  }
+ ]
+}
